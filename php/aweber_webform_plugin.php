@@ -51,7 +51,7 @@ class AWeberWebformPlugin {
             'list_id_create_subscriber',
         );
         foreach ($keys as $key) {
-            $options[$key] = $options[$key];
+            $options[$key] = isset($options[$key]) ? $options[$key] : '';
         }
         $keys = array(
             'create_subscriber_comment_checkbox' => 'ON',
@@ -60,7 +60,7 @@ class AWeberWebformPlugin {
             'create_sub_comment_ids' => array(),
         );
         foreach ($keys as $key => $value) {
-            if ($options[$key] == null)
+            if (!isset($options[$key]) or ($options[$key] == null))
                 $options[$key] = $value;
         }
         update_option($this->widgetOptionsName, $options);
