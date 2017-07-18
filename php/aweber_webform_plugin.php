@@ -329,10 +329,10 @@ class AWeberWebformPlugin {
             return;
         if(isset($_POST['user_email'])) {
             $email = $_POST['user_email'];
-            $user = $_POST['user_login'];
+            $username = $_POST['user_login'];
             $ip = ($_SERVER['X_FORWARDED_FOR']) ? $_SERVER['X_FORWARDED_FOR'] : $_SERVER['REMOTE_ADDR'];
             $options = get_option($this->widgetOptionsName);
-            $sub = $this->create_subscriber($email, $ip, $options['list_id_create_subscriber'], '');
+            $sub = $this->create_subscriber($email, $ip, $options['list_id_create_subscriber'], $username);
         }
     }
 

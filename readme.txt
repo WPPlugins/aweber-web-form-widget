@@ -3,8 +3,8 @@ Contributors: aweber
 Donate link: http://www.aweber.com
 Tags: email, marketing, email marketing, webform, web, form, aweber, mailing list, API, newsletter
 Requires at least: 2.7.0
-Tested up to: 4.4.1
-Stable tag: 1.1.17
+Tested up to: 4.8
+Stable tag: 1.1.18
 
 Allows you to install an AWeber web form on your WordPress blog and lets visitors subscribe to your list when commenting or registering on your blog.
 
@@ -84,17 +84,21 @@ In order to prevent comment spammers from adding bad email addresses to your lis
 
 Certain WordPress themes may have the option to change the position of the subscribe on comment checkbox. However, doing so requires manually editing the plugin code. If you are not comfortable doing this, please consult your web designer.
 
-The file you need to edit is called aweber.php. Near the top of the file (around line 38), you will see comments instructing you on how to make the necessary changes. 
+The file you need to edit is called aweber.php. Near the top of the file (around line 38), you will see comments instructing you on how to make the necessary changes.
 
 For more detail, please <a href="http://www.aweber.com/faq/questions/588#box">consult our knowledge base</a>.
 
 == Screenshots ==
 
-1. 
-2. 
-3. 
+1.
+2.
+3.
 
 == Changelog ==
+= 1.1.18 =
+* Fixed bug with not saving the username when creating a subscriber from a user registration
+* Update 'Tested up to' to 4.8
+
 = 1.1.17 =
 * Fixed installation error message
 * Update 'Tested up to' to 4.4.1
