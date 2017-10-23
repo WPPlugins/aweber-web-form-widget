@@ -14,7 +14,7 @@ class AWeberWebformPlugin {
     /**
         * Constructor
         */
-    function AWeberWebformPlugin() {
+    function __construct() {
         $aweber_settings_url = admin_url('options-general.php?page=aweber.php');
         $this->messages['auth_required'] = '<div id="aweber_auth_error" class="error">AWeber Web Form requires authentication. You will need you to update your <a href="' . $aweber_settings_url . '">settings</a> in order to continue to use AWeber Web Form.</div>';
         $this->messages['auth_error'] = '<div id="aweber_auth_error" class="error">AWeber Web Form authentication failed.  Please verify the <a href="' . admin_url('options-general.php?page=aweber.php') . '">settings</a> to continue to use AWeber Web Form.</div>';
@@ -179,7 +179,7 @@ class AWeberWebformPlugin {
 
         global $wp_meta_boxes;
 
-        // Get the regular dashboard widgets array 
+        // Get the regular dashboard widgets array
         // (which has our new widget already but at the end)
 
         $normal_dashboard = $wp_meta_boxes['dashboard']['normal']['core'];
@@ -193,7 +193,7 @@ class AWeberWebformPlugin {
 
         $sorted_dashboard = array_merge($example_widget_backup, $normal_dashboard);
 
-        // Save the sorted array back into the original metaboxes 
+        // Save the sorted array back into the original metaboxes
 
         $wp_meta_boxes['dashboard']['normal']['core'] = $sorted_dashboard;
     }
@@ -526,7 +526,7 @@ class AWeberWebformPlugin {
         $form_hash = $webform->id % 100;
         $form_hash = (($form_hash < 10) ? '0' : '') . $form_hash;
         $prefix = ($this->_isSplitTest($webform)) ? 'split_' : '';
-        return 'http://forms.aweber.com/form/' . $form_hash . '/' . $prefix . $webform->id . '.js';
+        return 'https://forms.aweber.com/form/' . $form_hash . '/' . $prefix . $webform->id . '.js';
     }
 
     /**
@@ -697,7 +697,7 @@ form</a> in order to place it on your Wordpress blog.
                     var hash = form_id % 100;
                     hash = ((hash < 10) ? '0' : '') + hash;
                     preview.each(function() {
-                        jQuery(this).attr('href', 'http://forms.aweber.com/form/' + hash + '/' + form_id + '.html');
+                        jQuery(this).attr('href', 'https://forms.aweber.com/form/' + hash + '/' + form_id + '.html');
                     });
                 }
             }

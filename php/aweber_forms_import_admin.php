@@ -4,7 +4,8 @@
         <?php wp_nonce_field('update-options'); ?>
         <input type="hidden" name="aweber_forms_import_hidden" value="Y">
         <table class="form-table">
-            <?php
+            <?
+                $kb_link = "https://help.aweber.com/hc/en-us/articles/204027976-How-Do-I-Use-AWeber-s-Webform-Widget-For-Wordpress-";
                 $pluginAdminOptions = get_option($this->adminOptionsName);
                 $options = get_option($this->widgetOptionsName);
 
@@ -63,10 +64,9 @@
                     } catch (AWeberAPIException $exc) {
                         list($consumer_key, $consumer_secret, $access_key, $access_secret) = null;
                         # make error messages customer friendly.
-                        $descr = $exc->description;
+                        $descr = $exc->getMessage();
                         $descr = preg_replace('/http.*$/i', '', $descr);     # strip labs.aweber.com documentation url from error message
-                        $descr = preg_replace('/[\.\!:]+.*$/i', '', $descr); # strip anything following a . : or ! character
-                        $error_code = " ($descr)";
+                        $error_code = $descr;
                     } catch (AWeberOAuthDataMissing $exc) {
                         list($consumer_key, $consumer_secret, $access_key, $access_secret) = null;
                     } catch (AWeberException $exc) {
@@ -75,14 +75,18 @@
 
                     if (!$access_secret) {
                         $msg =  '<div id="aweber_access_token_failed" class="error">';
-                        $msg .= "Unable to connect to your AWeber Account$error_code:<br />";
+                        $msg .= "Unable to connect to your AWeber Account";
                         $error = True;
 
                         # show oauth_id if it failed and an api exception was not raised
-                        if ($error_code == "") { 
-                            $msg .= "Authorization code entered was: $oauth_id <br />";
+                        if ($error_code == "") {
+                            $msg .= "<br />Authorization code entered was: $oauth_id <br />";
+                            $msg .= "Please make sure you entered the complete authorization code and try again.</div>";
+                        } else {
+                            $msg .= "<dl><dt>Error Message</dt><dd>$error_code</dd></dl>";
+                            $msg .= "Please refer to the <a target='_blank' href='" . $kb_link . "'>knowledge base</a> for assistance or email us at <a href='mailto:help@aweber.com'>help@aweber.com</a></div>";
                         }
-                        $msg .= "Please make sure you entered the complete authorization code and try again.</div>";
+
                         echo $msg;
                         $this->deauthorize();
                     } else {
@@ -200,7 +204,7 @@
             <?php } else { ?>
                 <tr valign="top">
                 <th scope="row">Step 1:</th>
-                <td><a target="_blank" 
+                <td><a target="_blank"
                     href="https://auth.aweber.com/1.0/oauth/authorize_app/f49b1bcf">Click here to get your authorization code</a>.
                 </tr>
 
