@@ -602,7 +602,7 @@ class AWeberWebformPlugin {
         // The HTML form will go here
 ?>
 <?php if (!empty($list_web_forms)): ?>
-<select class="widefat <?php echo $this->widgetOptionsName; ?>-list" name="<?php echo $this->widgetOptionsName; ?>[list]" id="<?php echo $this->widgetOptionsName; ?>-list">
+<select class="widefat <?php echo $this->widgetOptionsName; ?>-list" name="<?php echo $this->widgetOptionsName; ?>[list]" id="<?php echo $this->widgetOptionsName; ?>-list" style="margin-top: 13px; margin-bottom: 13px;">
     <option value="">Step 1: Select A List</option>
     <?php foreach ($list_web_forms as $this_list_data): ?>
     <?php $this_list = $this_list_data['list']; ?>
@@ -610,10 +610,8 @@ class AWeberWebformPlugin {
     <?php endforeach; ?>
 </select>
 
-<br />
-<br />
 <?php foreach ($list_web_forms as $this_list_id => $forms): ?>
-<select class="widefat <?php echo $this->widgetOptionsName; ?>-form-select <?php echo $this->widgetOptionsName; ?>-<?php echo $this_list_id; ?>-webform" name="<?php echo $this->widgetOptionsName; ?>[<?php echo $this_list_id; ?>][webform]" id="<?php echo $this->widgetOptionsName; ?>-<?php echo $this_list_id; ?>-webform">
+<select class="widefat <?php echo $this->widgetOptionsName; ?>-form-select <?php echo $this->widgetOptionsName; ?>-<?php echo $this_list_id; ?>-webform" name="<?php echo $this->widgetOptionsName; ?>[<?php echo $this_list_id; ?>][webform]" id="<?php echo $this->widgetOptionsName; ?>-<?php echo $this_list_id; ?>-webform" style="margin-bottom: 13px;">
     <option value="">Step 2: Select A Web Form</option>
     <?php foreach ($forms['web_forms'] as $this_form): ?>
     <option value="<?php echo $this_form->url; ?>"<?php echo ($this_form->url == $webform) ? ' selected="selected"' : ''; ?>><?php echo $this_form->name; ?></option>
@@ -628,13 +626,15 @@ class AWeberWebformPlugin {
     name="<?php echo $this->widgetOptionsName; ?>[submit]"
     value="1"/>
 
-<br /><br />
-<a id="<?php echo $this->widgetOptionsName; ?>-form-preview" class="<?php echo $this->widgetOptionsName; ?>-form-preview" href="#" target="_blank">preview form</a>
+<div style="margin-bottom: 13px;">
+<a id="<?php echo $this->widgetOptionsName; ?>-form-preview" class="<?php echo $this->widgetOptionsName; ?>-form-preview" href="#" target="_blank">Preview form</a>
+</div>
 <?php else: ?>
 This AWeber account does not currently have any completed web forms.
-<br /><br />
-Please <a href="https://www.aweber.com/users/web_forms/index">create a web
-form</a> in order to place it on your Wordpress blog.
+<div style="margin-top: 13px; margin-bottom: 13px;">
+    Please <a href="https://www.aweber.com/users/web_forms/index">create a web
+    form</a> in order to place it on your Wordpress blog.
+</div>
 <?php endif; ?>
 <script type="text/javascript">
     jQuery(document).ready(function() {
@@ -706,15 +706,13 @@ form</a> in order to place it on your Wordpress blog.
         updateViewableFormSelector();
         updatePreviewLink();
 
-        listDropDown().each(function() {
-            jQuery(this).change(function() {
-                updateViewableFormSelector();
-                var form_dropdown = currentFormDropDown();
-                if (form_dropdown != undefined) {
-                    form_dropdown.val('');
-                }
-                updatePreviewLink();
-            });
+        jQuery(document.body).on('change', '.<?php echo $this->widgetOptionsName; ?>-list', function() {
+            updateViewableFormSelector();
+            var form_dropdown = currentFormDropDown();
+            if (form_dropdown !== undefined) {
+                form_dropdown.val('');
+            }
+            updatePreviewLink();
         });
         jQuery('.<?php echo $this->widgetOptionsName; ?>-form-select').each(function() {
             jQuery(this).change(function() {

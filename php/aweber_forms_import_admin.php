@@ -4,7 +4,7 @@
         <?php wp_nonce_field('update-options'); ?>
         <input type="hidden" name="aweber_forms_import_hidden" value="Y">
         <table class="form-table">
-            <?
+            <?php
                 $kb_link = "https://help.aweber.com/hc/en-us/articles/204027976-How-Do-I-Use-AWeber-s-Webform-Widget-For-Wordpress-";
                 $pluginAdminOptions = get_option($this->adminOptionsName);
                 $options = get_option($this->widgetOptionsName);
