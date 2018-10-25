@@ -475,15 +475,45 @@ class AWeberWebformPlugin {
                     }
                     if ($account) {
                         $this_form = $account->loadFromUrl($options['webform']);
-                        $options['form_snippet'] = '<div class="AW-Form-'.$this_form->id.'"></div>
-                        <script type="text/javascript">(function(d,s,id) {
-                            var js;
-                            var fjs = d.getElementsByTagName(s)[0];
-                            if (d.getElementById(id)) return; js = d.createElement(s);
-                            js.id = id; js.src = "'.$this->_getWebformJsUrl($this_form).'";
-                            fjs.parentNode.insertBefore(js, fjs);
-                            }(document, "script", "aweber-wjs-'.(string)rand().'"));
-                        </script>';
+                        if (isset($this_form->attrs()['components'])) {
+                            $components = $account->loadFromUrl($this_form->components_collection_link);
+                            $componentIds = array();
+                            $options['form_snippet'] = '';
+                            foreach ($components as $component) {
+                                $component_form = $account->loadFromUrl($component->web_form_link);
+                                $componentIds[] = $component_form->id;
+                                $options['form_snippet'] .= '<div class="AW-Form-'.$component_form->id.'" style="display: none;"></div>';
+                            };
+                            $options['form_snippet'] .= '
+                                <script type="text/javascript">(function(d,s,id) {
+                                    var js;
+                                    var fjs = d.getElementsByTagName(s)[0];
+                                    var cids = [' . implode(',', $componentIds) .'];
+                                    var mos = [];
+                                    cids.forEach(function(cid) {
+                                        mo = new MutationObserver(function(m) {
+                                            m[0].target.style = "";
+                                            mos.forEach(function(omo) { omo.disconnect(); });
+                                        });
+                                        mo.observe(d.getElementsByClassName("AW-Form-"+cid)[0], {childList: true});
+                                        mos.push(mo);
+                                    });
+                                    if (d.getElementById(id)) return; js = d.createElement(s);
+                                    js.id = id; js.src = "'.$this->_getWebformJsUrl($this_form).'";
+                                    fjs.parentNode.insertBefore(js, fjs);
+                                    }(document, "script", "aweber-wjs-'.(string)rand().'"));
+                                </script>';
+                        } else {
+                            $options['form_snippet'] = '<div class="AW-Form-' . $this_form->id . '"></div>
+                                <script type="text/javascript">(function(d,s,id) {
+                                    var js;
+                                    var fjs = d.getElementsByTagName(s)[0];
+                                    if (d.getElementById(id)) return; js = d.createElement(s);
+                                    js.id = id; js.src = "' . $this->_getWebformJsUrl($this_form) . '";
+                                    fjs.parentNode.insertBefore(js, fjs);
+                                    }(document, "script", "aweber-wjs-' . (string)rand() . '"));
+                                </script>';
+                        }
                     }
                 } else {
                     $options['form_snippet'] = '';
