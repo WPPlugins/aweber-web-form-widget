@@ -475,7 +475,8 @@ class AWeberWebformPlugin {
                     }
                     if ($account) {
                         $this_form = $account->loadFromUrl($options['webform']);
-                        if (isset($this_form->attrs()['components'])) {
+                        $attrs = $this_form->attrs();
+                        if (isset($attrs['components'])) {
                             $components = $account->loadFromUrl($this_form->components_collection_link);
                             $componentIds = array();
                             $options['form_snippet'] = '';
