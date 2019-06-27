@@ -3,8 +3,8 @@ Contributors: aweber
 Donate link: http://www.aweber.com
 Tags: email, marketing, email marketing, webform, web, form, aweber, mailing list, API, newsletter
 Requires at least: 2.7.0
-Tested up to: 5.1
-Stable tag: 1.1.24
+Tested up to: 5.2
+Stable tag: 1.1.25
 
 Allows you to install an AWeber web form on your WordPress blog and lets visitors subscribe to your list when commenting or registering on your blog.
 
@@ -95,6 +95,9 @@ For more detail, please <a href="http://www.aweber.com/faq/questions/588#box">co
 3.
 
 == Changelog ==
+= 1.1.25 =
+* Update 'Tested up to' to 5.2
+
 = 1.1.24 =
 * Update 'Tested up to' to 5.1
 
