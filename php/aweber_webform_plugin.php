@@ -235,6 +235,8 @@ class AWeberWebformPlugin {
 
     function create_subscriber($email, $ip, $list_id, $name)
     {
+        // Ignore the IP address if it looks malformed
+        $ip = filter_var($ip, FILTER_VALIDATE_IP) or null;
         $admin_options = get_option($this->adminOptionsName);
         try {
             $aweber = $this->_get_aweber_api($admin_options['consumer_key'], $admin_options['consumer_secret']);
@@ -323,6 +325,20 @@ class AWeberWebformPlugin {
         }
     }
 
+    function get_request_ip()
+    {
+        if(array_key_exists('HTTP_X_REAL_IP', $_SERVER)) {
+            return $_SERVER['HTTP_X_REAL_IP'];
+        }
+        if(array_key_exists('HTTP_X_FORWARDED_FOR', $_SERVER)) {
+            return trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'], 2)[0]);
+        }
+        if(array_key_exists('REMOTE_ADDR', $_SERVER)) {
+            return $_SERVER['REMOTE_ADDR'];
+        }
+        return null;
+    }
+
     function grab_email_from_registration()
     {
         if ($_POST['aweber_signup_checkbox'] != 1)
@@ -330,7 +346,7 @@ class AWeberWebformPlugin {
         if(isset($_POST['user_email'])) {
             $email = $_POST['user_email'];
             $username = $_POST['user_login'];
-            $ip = ($_SERVER['X_FORWARDED_FOR']) ? $_SERVER['X_FORWARDED_FOR'] : $_SERVER['REMOTE_ADDR'];
+            $ip = $this->get_request_ip();
             $options = get_option($this->widgetOptionsName);
             $sub = $this->create_subscriber($email, $ip, $options['list_id_create_subscriber'], $username);
         }
