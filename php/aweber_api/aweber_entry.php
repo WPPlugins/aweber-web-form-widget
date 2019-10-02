@@ -1,4 +1,5 @@
 <?php
+namespace AWeberWebFormPluginNamespace;
 
 class AWeberEntry extends AWeberResponse {
 

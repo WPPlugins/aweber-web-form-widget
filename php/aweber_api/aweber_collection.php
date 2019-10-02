@@ -1,5 +1,7 @@
 <?php
-class AWeberCollection extends AWeberResponse implements ArrayAccess, Iterator, Countable {
+namespace AWeberWebFormPluginNamespace;
+
+class AWeberCollection extends AWeberResponse implements \ArrayAccess, \Iterator, \Countable {
 
     protected $pageSize = 100;
     protected $pageStart = 0;

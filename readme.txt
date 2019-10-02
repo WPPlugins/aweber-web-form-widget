@@ -1,100 +1,75 @@
-=== AWeber Web Form Plugin ===
+=== AWeber for WordPress ===
 Contributors: aweber
 Donate link: http://www.aweber.com
 Tags: email, marketing, email marketing, webform, web, form, aweber, mailing list, API, newsletter
-Requires at least: 2.7.0
-Tested up to: 5.2
-Stable tag: 1.1.26
+Requires at least: 4.7
+Tested up to: 5.2.3
+Stable tag: 2.0.0
+Requires PHP: 5.6
 
-Allows you to install an AWeber web form on your WordPress blog and lets visitors subscribe to your list when commenting or registering on your blog.
+Easily grow your email list with AWeber. Embed sign up forms, and automatically add visitors to your AWeber account when they fill out a form or leave a comment on your WordPress site. Quickly track results so you know what’s working and what’s not.
 
 == Description ==
 
-Drag and drop web forms that you have created in your <a href="http://www.aweber.com" title="AWeber email marketing">AWeber email marketing</a> account into your blog, without having to log into your AWeber account or copy and paste anything! All you need is an AWeber account and a <a href="http://www.aweber.com/faq/questions/53">completed web form</a>.
+With this plugin from AWeber Communications, you can quickly and easily grow your email list by:
 
-In addition, you can allow visitors to your blog to sign up as they leave a comment or register, without having to fill out a separate web form. On your WordPress dashboard, you will be able to see how many people have signed up to your list by commenting, as well as keep up to date on the latest email marketing advice from AWeber's blog.
+1. Embedding great-looking AWeber sign up forms on your WordPress site.
 
-= Learn More About AWeber =
+2. Automatically adding visitors who fill out a sign up form on your WordPress site to your AWeber account. 
 
-<a href="http://www.aweber.com/">AWeber</a> is an email marketing service that helps users to stay in contact with their website visitors, blog readers and customers. Take a look at <a href="http://www.aweber.com/email-marketing-features.htm">what AWeber has to offer</a> and get started with a <a href="https://www.aweber.com/order.htm">free 30-day trial</a>.
+3. Automatically adding visitors who leave a comment on your WordPress site to your AWeber account. 
 
-= How Was This Widget Made? =
+4. Tracking the performance of your sign up forms.
 
-This widget was created using AWeber's API. To learn more about the API and create your own widgets and apps, visit <a href="http://labs.aweber.com">AWeber Labs</a>.
+Here are a few of the ways this plugin can help you easily build and manage your email list and accelerate the growth of your business:  
+
+* Increase your number of email subscribers immediately. Quickly add an existing AWeber sign up form to any widget area (like the header or footer section) on your site.
+
+* Track performance of your sign up forms to see how they're impacting your email list growth. You’ll learn what’s working and what’s not, so you can quickly optimize results.
+
+* Automatically add new commenters and accounts from your WordPress site to AWeber. Then, continue to engage and connect with your WP visitors by targeting specific segments of your audience based on their interests and traits, as well as the actions they take inside your emails or on your website using AWeber.
+
+* Easily make sure your plugin is installed correctly. Use the 'System Info' screen to view the compatibility details. You don't have to be a technical whiz to use our plugin!
+
+
+#### Questions?
+Please [consult our knowledge base for a step-by-step walkthrough](https://help.aweber.com/hc/en-us/articles/204027976-How-Do-I-Use-AWeber-s-Webform-Widget-For-Wordpress- "consult our knowledge base for a step-by-step walkthrough") of how to install AWeber’s WordPress plugin.
+
+Call, chat, or email our friendly experts! The [award-winning AWeber Customer Solutions team](https://www.aweber.com/contact-us.htm "award-winning AWeber Customer Solutions team") is available 24/7 from our Pennsylvania HQ to help you with any plugin problems or questions.
+
+#### Learn more about AWeber
+For more than 20 years, AWeber has been a market leader helping over 1,000,000 entrepreneurs and small businesses accelerate their growth through powerfully-simple email marketing tools and expertise. **[Start your free trial](http://www.aweber.com/email-marketing-features.htm "Start your free trial")**.
 
 == Installation ==
 
-If you have any trouble following the instructions below, please <a href="http://www.aweber.com/faq/questions/588/How+Do+I+Use+AWeber%27s+Webform+Widget+for+Wordpress%3F">consult our knowledge base for a walkthrough</a>.
+Please [consult our knowledge base for a step-by-step walkthrough](https://help.aweber.com/hc/en-us/articles/204027976-How-Do-I-Use-AWeber-s-Webform-Widget-For-Wordpress- "consult our knowledge base for a step-by-step walkthrough") of how to install AWeber’s WordPress plugin.
+
+Call, chat, or email our friendly experts! The [award-winning AWeber Customer Solutions team](https://www.aweber.com/contact-us.htm "award-winning AWeber Customer Solutions team") is available 24/7 from our Pennsylvania HQ to help you with any plugin problems or questions.
 
 If you're manually installing the widget as a .zip, make sure you upload it to "/wp-content/plugins/". Once installed, activate it on your Plugins page by clicking the Activate link.
 
-To connect the widget to your AWeber account, first click AWeber Web Form under the Settings tab on the left of your Wordpress control panel.
-
-On this page, click the link next to "Step 1".
-
-You will be taken to a page asking you to authorize the connection between your AWeber account and the widget. Enter your login name and password here and hit the "Allow Access" button.
-
-You'll be taken to a page with an authorization code (it will be a long string of characters) - simply highlight it and copy it to your clipboard.
-
-Back in your Wordpress account, just paste the authorization code into the space provided and click the "Make Connection" button.
-
-To allow people to subscribe to a list when you approve their comment or they register for your blog, first choose the list from the dropdown under the "Subscribe By Commenting" heading. Second, make sure that the appropriate subscribe methods are checked (via comments or blog registrations). Third, enter the text you'd like to appear next to the checkbox people will use to subscribe in the "Promotion Text" area (or simply leave the default "Sign up to our newsletter!" text). Once you're done, just hit the "Save" button.
-
-To place your AWeber web form, head over to the Widgets page under Appearance on the left side of your Wordpress dashboard.
-
-Simply drag the widget (it will show up under Available Widgets as "AWeber Web Form") into the widget area in which you'd like your form to appear.
-
-Once the widget is in place, you can choose which form you would like to appear. Expand the AWeber Web Form widget's options by clicking the arrow to its right, then use the drop down menus to choose the list you want to work with, and the web form you'd like to place on your blog.
-
-Then hit the "Save" button to save your changes, and your form will be installed on your blog.
-
-Once you've set up the plugin to your satisfaction, you'll notice that you now have an AWeber pane on the home page your WordPress dashboard (you can see this by clicking "Dashboard" in the upper left). Here, you'll be able to keep up with the latest news and tips from AWeber's blog, as well as see how many people have subscribed by commenting on your posts.
-
-= Having Trouble? =
-
-If you don't see any available web forms, make sure you've selected the right list.
-
-If you're in the list you want subscribers added to, but still don't see a web form that you can add, you'll need to <a href="https://www.aweber.com/login.htm">log in</a> to your AWeber account and <a href="http://www.aweber.com/faq/questions/53">create a web form</a> first.
-
-If you get an error when you try to save your changes to the "Subscribe By Commenting" section, make sure that you've selected a list from the first drop down menu - this is the list that people will be added to when they leave a comment or register for your blog and check the box to be added to your mailing list.
-
-== Frequently Asked Questions ==
-
-= How Do I Create a Web Form? =
-
-For a step by step walkthrough on creating a web form, <a href="http://www.aweber.com/faq/questions/53">consult our knowledge base</a>.
-
-= My Form Doesn't Fit in the Sidebar - How Do I Fix It? =
-
-Wider forms may not fit perfectly at first, depending on the theme you are using for your blog. Luckily, you can easily resize your form in AWeber's web form generator.
-
-<a href="http://www.aweber.com/faq/questions/336/How+Can+I+Resize+My+Form%3F">Take a look at our knowledge base for a tutorial</a>.
-
-= I Created a Web Form, But I Can't Find it in the AWeber Web Form Widget. =
-
-If you just created the web form, try refreshing the page and looking again.
-
-Also, check any other lists that appear in the first drop down in the Web Form widget - it's important to make sure that you're working in the list you want subscribers to be added to.
-
-= Someone Commented on My Blog, But They Weren't Added to My List. =
-
-In order to prevent comment spammers from adding bad email addresses to your list, the plugin only adds comments that have been approved. Once a comment is manually or automatically approved, the person who left the comment will be added to your list.
-
-= How Can I Adjust the Subscribe On Comment Checkbox's Position? =
-
-Certain WordPress themes may have the option to change the position of the subscribe on comment checkbox. However, doing so requires manually editing the plugin code. If you are not comfortable doing this, please consult your web designer.
-
-The file you need to edit is called aweber.php. Near the top of the file (around line 38), you will see comments instructing you on how to make the necessary changes.
-
-For more detail, please <a href="http://www.aweber.com/faq/questions/588#box">consult our knowledge base</a>.
-
 == Screenshots ==
 
-1.
-2.
-3.
+1. View the performance of your sign up forms
+2. Add new users and commenters to your AWeber account
+3. Add your sign up form to a WordPress widget area
+4. Connect the widget to your AWeber account
+5. Verify the health of the AWeber plugin
 
 == Changelog ==
+= 2.0.0 =
+* Moved widget into its own top level menu
+* Fixed class declaration conflicts with other plugins
+* Added a ‘Sign Up Forms’ screen to see stats
+* Added a ‘System Info’ screen for troubleshooting
+* Removed the requirement to use cURL
+* Added optional JavaScript analytics file
+* Added HTML comment to identify webforms added
+* Updated error messaging to be more descriptive
+* Updated the app store listing
+* Minimum WordPress version of 4.7
+* Minimum PHP version of 5.6
+
 = 1.1.26 =
 * Validate a new subscriber's IP address
 
@@ -216,3 +191,8 @@ For more detail, please <a href="http://www.aweber.com/faq/questions/588#box">co
 
 = 1.0 =
 * Initial release.
+
+== Upgrade Notice ==
+ 
+= 2.0.0 =
+Please update! We’ve moved to our own menu, added Sign Up Form & Split Testing stats, added the ability to include your AWeber analytics JavaScript file, and added a System Info page for troubleshooting.

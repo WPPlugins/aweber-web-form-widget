@@ -1,6 +1,7 @@
 <?php
-if (!class_exists('CurlObject')) require_once('curl_object.php');
-if (!class_exists('CurlResponse')) require_once('curl_response.php');
+namespace AWeberWebFormPluginNamespace;
+
+if (!class_exists('WordpressHttpResponse')) require_once('wordpress_http_response.php');
 
 /**
  * OAuthServiceProvider
@@ -87,13 +88,12 @@ class OAuthApplication implements AWeberOAuthAdapter {
      */
     public function __construct($parentApp = false) {
         if ($parentApp) {
-            if (!is_a($parentApp, 'OAuthServiceProvider')) {
-                throw new Exception('Parent App must be a valid OAuthServiceProvider!');
+            if (!is_a($parentApp, 'AWeberWebFormPluginNamespace\OAuthServiceProvider')) {
+                throw new \Exception('Parent App must be a valid OAuthServiceProvider!');
             }
             $this->app = $parentApp;
         }
         $this->user = new OAuthUser();
-        $this->curl = new CurlObject();
     }
 
     /**
@@ -234,6 +234,21 @@ class OAuthApplication implements AWeberOAuthAdapter {
         $handle = $this->curl->init($url);
         $resp = $this->_sendRequest($handle);
         return $resp;
+    }
+
+    protected function http_get($url, $data) {
+        $url = $this->_addParametersToUrl($url, $data);
+        return $this->get_api_response(wp_remote_get($url));
+    }
+
+    private function get_api_response($response) {
+        if (!is_wp_error($response)) {
+            return new WordpressHttpResponse($response);
+        }
+        // If the request failed, show the error message.
+        $this->error = $response->get_error_code() . ' - '
+             . $response->get_error_message();
+        return false;
     }
 
     /**
@@ -439,28 +454,27 @@ class OAuthApplication implements AWeberOAuthAdapter {
      * @return void
      */
     public function makeRequest($method, $url, $data=array()) {
-
         if ($this->debug) echo "\n** {$method}: $url\n";
         
         switch (strtoupper($method)) {
             case 'POST':
                 $oauth = $this->prepareRequest($method, $url, $data);
-                $resp = $this->post($url, $oauth);
+                $resp  = $this->http_post($url, $oauth);
                 break;
 
             case 'GET':
                 $oauth = $this->prepareRequest($method, $url, $data);
-                $resp = $this->get($url, $oauth, $data);
+                $resp  = $this->http_get($url, $oauth);
                 break;
 
             case 'DELETE':
                 $oauth = $this->prepareRequest($method, $url, $data);
-                $resp = $this->delete($url, $oauth);
+                $resp  = $this->http_delete($url, $oauth);
                 break;
 
             case 'PATCH':
                 $oauth = $this->prepareRequest($method, $url, array());
-                $resp  = $this->patch($url, $oauth, $data);
+                $resp  = $this->http_patch($url, $oauth, $data);
                 break;
         }
 
@@ -508,6 +522,25 @@ class OAuthApplication implements AWeberOAuthAdapter {
     }
 
     /**
+     * put
+     *
+     * Prepare an OAuth put method and make a Http Put Request.
+     *
+     * @param mixed $url    URL where we are making the request to
+     * @param mixed $data   Data that is used to make the request
+     * @access protected
+     * @return Object
+     */
+    protected function http_patch($url, $oauth, $data) {
+        $url = $this->_addParametersToUrl($url, $oauth);
+        $args = array(
+            'body'      => json_encode($data),
+            'method'    => 'PATCH'
+        );
+        return $this->get_api_response(wp_remote_request($url, $args));
+    }
+
+    /**
      * post
      *
      * Prepare an OAuth post method.
@@ -527,6 +560,24 @@ class OAuthApplication implements AWeberOAuthAdapter {
     }
 
     /**
+     * post
+     *
+     * Prepare an OAuth post method and make a Http Post Request.
+     *
+     * @param mixed $url    URL where we are making the request to
+     * @param mixed $data   Data that is used to make the request
+     * @access protected
+     * @return Object
+     */
+    protected function http_post($url, $oauth) {
+        $postData = $this->buildData($oauth);
+        $args = array(
+            'body' => $postData
+        );
+        return $this->get_api_response(wp_remote_post($url, $args));
+    }
+
+    /**
      * delete
      *
      * Makes a DELETE request
@@ -541,6 +592,24 @@ class OAuthApplication implements AWeberOAuthAdapter {
         $this->curl->setopt($handle, CURLOPT_CUSTOMREQUEST, 'DELETE');
         $resp = $this->_sendRequest($handle);
         return $resp;
+    }
+
+    /**
+     * delete
+     *
+     * Makes a DELETE request
+     * @param mixed $url        URL where we are making the request to
+     * @param mixed $data       Data that is used in the request
+     * @access protected
+     * @return Object
+     */
+    protected function http_delete($url, $data) {
+        $url = $this->_addParametersToUrl($url, $data);
+        $args = array(
+            'body'      => $data,
+            'method'    => 'DELETE'
+        );
+        return $this->get_api_response(wp_remote_request($url, $args));
     }
 
     /**

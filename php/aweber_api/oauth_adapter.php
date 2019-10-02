@@ -1,4 +1,5 @@
 <?php
+namespace AWeberWebFormPluginNamespace;
 
 interface AWeberOAuthAdapter {
 

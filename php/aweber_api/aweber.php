@@ -1,4 +1,6 @@
 <?php
+namespace AWeberWebFormPluginNamespace;
+
 require_once('exceptions.php');
 require_once('oauth_adapter.php');
 require_once('oauth_application.php');

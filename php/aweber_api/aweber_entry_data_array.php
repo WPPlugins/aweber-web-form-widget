@@ -1,6 +1,7 @@
 <?php
+namespace AWeberWebFormPluginNamespace;
 
-class AWeberEntryDataArray implements ArrayAccess, Countable, Iterator  {
+class AWeberEntryDataArray implements \ArrayAccess, \Countable, \Iterator  {
     private $counter = 0;
 
     protected $data;

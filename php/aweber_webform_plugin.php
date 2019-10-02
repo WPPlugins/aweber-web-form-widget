@@ -1,4 +1,6 @@
 <?php
+namespace AWeberWebFormPluginNamespace;
+
 /**
     * AWeber Web Form Plugin object
     *
@@ -15,13 +17,13 @@ class AWeberWebformPlugin {
         * Constructor
         */
     function __construct() {
-        $aweber_settings_url = admin_url('options-general.php?page=aweber.php');
+        $aweber_settings_url = admin_url('admin.php?page=aweber.php');
         $this->messages['auth_required'] = '<div id="aweber_auth_error" class="error">AWeber Web Form requires authentication. You will need you to update your <a href="' . $aweber_settings_url . '">settings</a> in order to continue to use AWeber Web Form.</div>';
-        $this->messages['auth_error'] = '<div id="aweber_auth_error" class="error">AWeber Web Form authentication failed.  Please verify the <a href="' . admin_url('options-general.php?page=aweber.php') . '">settings</a> to continue to use AWeber Web Form.</div>';
-        $this->messages['auth_failed'] = '<div id="aweber_auth_failed" class="error">AWeber Web Form authentication failed, <a href="' . admin_url('options-general.php?page=aweber.php') . '">please reconnect</a>.  </div>';
+        $this->messages['auth_error'] = '<div id="aweber_auth_error" class="error">AWeber Web Form authentication failed.  Please verify the <a href="' . $aweber_settings_url . '">settings</a> to continue to use AWeber Web Form.</div>';
+        $this->messages['auth_failed'] = '<div id="aweber_auth_failed" class="error">AWeber Web Form authentication failed, <a href="' . $aweber_settings_url . '">please reconnect</a>.  </div>';
         $this->messages['signup_text_too_short'] = '<div id="aweber_signup_text_too_long" class="error">The signup text was too short. Please make sure it is at least 7 characters.</div>';
         $this->messages['no_list_selected'] = '<div id="aweber_no_list_selected" class="error">Your changes were not saved, as no list was selected.</div>';
-        $this->messages['temp_error'] = '<div id="aweber_temp_error" class="error">Unable to connect to AWeber\'s API.  Please refresh the page, or <a href="' . admin_url('options-general.php?page=aweber.php&reauth=true') . '">attempt to reauthorize.</a></div>';
+        $this->messages['temp_error'] = '<div id="aweber_temp_error" class="error">Unable to connect to AWeber\'s API.  Please refresh the page, or <a href="' . admin_url('admin.php?page=aweber.php&reauth=true') . '">attempt to reauthorize.</a></div>';
 
         $this->ensure_defaults();
     }
@@ -49,6 +51,8 @@ class AWeberWebformPlugin {
             'webform',
             'form_snippet',
             'list_id_create_subscriber',
+            'selected_signup_form_list_id',
+            'selected_split_test_form_list_id',
         );
         foreach ($keys as $key) {
             $options[$key] = isset($options[$key]) ? $options[$key] : '';
@@ -57,6 +61,8 @@ class AWeberWebformPlugin {
             'create_subscriber_comment_checkbox' => 'ON',
             'create_subscriber_registration_checkbox' => 'ON',
             'create_subscriber_signup_text' => "Sign up to our newsletter!",
+            'aweber_add_analytics_checkbox' => 'OFF',
+            'aweber_analytics_src'  => null,
             'create_sub_comment_ids' => array(),
         );
         foreach ($keys as $key => $value) {
@@ -401,6 +407,36 @@ class AWeberWebformPlugin {
         include(dirname(__FILE__) . '/aweber_forms_import_admin.php');
     }
 
+    function printSignupInfo () {
+        $options = get_option($this->adminOptionsName);
+        require_once(dirname(__FILE__) . '/aweber_track_signup_form.php');
+    }
+
+    function printSystemInfo () {
+        $options = get_option($this->adminOptionsName);
+        require_once(dirname(__FILE__) . '/aweber_system_info.php');
+    }
+
+    /**
+        * Auto load the AWeber Analytics script.
+        *
+        * Adds the analytics plugin in head tag
+        * @return void
+        */
+    function loadAWeberPluginScripts() {
+        $options = get_option($this->widgetOptionsName);
+
+        //Add Analytics plugins only if: 1. AWeber connection exists 2. Auto add Analytics javascript is enabled 3. AWeber Analytics src not null  
+        if (get_option('aweber_webform_oauth_removed')
+            && isset($options['aweber_add_analytics_checkbox']) 
+            && $options['aweber_add_analytics_checkbox'] == "ON" 
+            && !empty($options['aweber_analytics_src'])) {
+
+            // Parameters: $handle, $src, $deps, $ver, $in_footer
+            wp_enqueue_script( 'script', $options['aweber_analytics_src'], false, null, false);
+        }
+    }
+
     /**
         * Get widget options.
         *
@@ -416,6 +452,8 @@ class AWeberWebformPlugin {
             'create_subscriber_comment_checkbox' => 'ON',
             'create_subscriber_registration_checkbox' => 'ON',
             'create_subscriber_signup_text' => "Sign up to our newsletter!",
+            'aweber_add_analytics_checkbox' => 'OFF',
+            'aweber_analytics_src'  => null,
             'create_sub_comment_ids' => array(),
         );
         $options = get_option($this->widgetOptionsName);
@@ -428,6 +466,184 @@ class AWeberWebformPlugin {
         return $pluginWidgetOptions;
     }
 
+    function getSignupWebformsList() {
+        $list_id = $_GET['list_id'];
+        $type    = $_GET['type'];
+
+        if (empty($list_id)) {
+            echo json_encode(array('status' => 'error', 'message' => 'list id not found in the webform request.'));
+            $this->_end_response();
+        }
+
+        $pluginAdminOptions = get_option($this->adminOptionsName);
+        $options = get_option($this->widgetOptionsName);
+    
+        if ($pluginAdminOptions['access_key']):
+            try {
+                $aweber = $this->_get_aweber_api($pluginAdminOptions['consumer_key'], $pluginAdminOptions['consumer_secret']);
+                $account = $aweber->getAccount($pluginAdminOptions['access_key'], $pluginAdminOptions['access_secret']);
+            } catch (AWeberException $e) {
+                $error_ = get_class($e);
+                $account = null;
+            }
+            if (!$account) {
+                if($error_ != 'AWeberOAuthException' && $error_ != 'AWeberOAuthDataMissing') {
+                    $message = $this->messages['temp_error'];
+                } else {
+                    $this->deauthorize();
+                    $message = $this->messages['auth_failed'];
+                }
+                echo json_encode(array('status' => 'error', 'message' => $message));
+                $this->_end_response();
+            }
+
+            $getWidgetSidebarName = $this->getWidgetSidebarName();
+            $list_web_forms = array();
+
+            $active_webform_id = explode('/', $options['webform'])[6];
+            if ($type == 'sigup-form') {
+                foreach ($account->getWebForms() as $webform) {
+                    if (explode('/', $webform->url)[4] == $list_id) {
+                        $tag_lists = $webform->tags;
+                        if(!empty($tag_lists)){
+                            $tag_lists = implode(", ", iterator_to_array($tag_lists));
+                        }
+                        $con_perc = number_format((float)$webform->conversion_percentage, 2, '.', '');
+                        array_push($list_web_forms, array(
+                            'name'  => $webform->name,
+                            'tags'  => $tag_lists,
+                            'type'  => $webform->type,
+                            'displays'      => $webform->total_displays,
+                            'submissions'   => $webform->total_submissions,
+                            'conversion_rate' => $con_perc,
+                            'widget_sidebar_name' => ($active_webform_id == explode('/', $webform->url)[6] ? $getWidgetSidebarName : '-'),
+                        ));
+                    }
+                }
+                $options['selected_signup_form_list_id'] = $list_id;
+                update_option($this->widgetOptionsName, $options);
+            } elseif ($type == 'split-test') {
+                foreach ($account->getWebFormSplitTests() as $webform) {
+                    if (explode('/', $webform->url)[4] == $list_id) {
+                        $components = $account->loadFromUrl($webform->data['components_collection_link']);
+                        $test_webforms = array();
+                        foreach ($components as $component) {
+                            $tag_lists = $component->tags;
+                            if(!empty($tag_lists)){
+                                $tag_lists = implode(", ", iterator_to_array($tag_lists));
+                            }
+                            $s_d = '0.00';
+                            $total_displays = $component->total_displays;
+                            $total_submissions = $component->total_submissions;
+                            $unique_displays = $component->total_unique_displays;
+                            if (!empty(($total_displays)) && !empty(($total_submissions))) {
+                                $s_d = number_format(100 * ($total_submissions / $total_displays), 2, '.', '');
+                            }                            
+
+                            $s_ud = '0.00';
+                            if (!empty(($total_displays)) && !empty(($unique_displays))) {
+                                $s_ud = number_format(100 * ($total_submissions / $unique_displays), 2, '.', '');
+                            }
+                            array_push($test_webforms, array(
+                                'sign_up_form'  => $component->name,
+                                'tags'          => $tag_lists,
+                                'probability'   => $component->weight,
+                                'displays'      => $component->total_displays,
+                                'subscribers'   => $component->total_submissions, 
+                                's_d'           => $s_d,
+                                'unique_displays' => $component->total_unique_displays,
+                                's_ud'          => $s_ud
+                            ));
+                        }
+                        array_push($list_web_forms, array(
+                            'test_name' => $webform->name,
+                            'size'      => $components->total_size,
+                            'widget_sidebar_name' => ($active_webform_id == explode('/', $webform->url)[6] ? $getWidgetSidebarName : '-'),
+                            'webform_split_tests'  => $test_webforms
+                        ));
+                    }
+                }
+                $options['selected_split_test_form_list_id'] = $list_id;
+                update_option($this->widgetOptionsName, $options);
+            }
+            
+            if (empty($list_web_forms)):
+                $response = array('status' => 'error', 'message' => 'No records found for the selected list.');
+            else:
+                $response = array('status' => 'success', 'webforms' => $list_web_forms);
+            endif;
+        else:
+            $response = array('status' => 'error', 'message' =>  'Your connection with AWeber got closed. Please reconnect.');
+        endif;
+
+        echo json_encode($response);
+        $this->_end_response();
+    }
+
+    private function getWidgetSidebarName() {
+        $widget_sidebar_name = '-';
+        foreach (wp_get_sidebars_widgets() as $key => $value) {
+            if (!empty($value) && in_array(strtolower($this->widgetOptionsName), $value)) {
+                global $wp_registered_sidebars;
+
+                foreach ($wp_registered_sidebars as $sidebars) {
+                    if (!empty($sidebars['id']) && $sidebars['id'] == $key) {
+                        $widget_sidebar_name = "Widget: " . $sidebars['name'];
+                        break;
+                    }
+                }
+            }
+        }
+        return $widget_sidebar_name;
+    }
+
+    /**
+        * Print error message in the browser.
+        *
+        * Echo the HTML with the respective error code and error message.
+        * @return void
+        */
+    function displayCustomErrorMessages($response_error_code = '', $response_error_message = '') {
+        $kb_link = "https://help.aweber.com/hc/en-us/articles/204027976-How-Do-I-Use-AWeber-s-Webform-Widget-For-Wordpress-";
+        $message = '';
+        switch ($response_error_code) {
+            case '400':
+                // Suppressed the error from the users.
+                break;
+
+            case '401':
+                $message = 'Authorization not granted. (401) ' . $response_error_message;
+                if (stripos($message, 'expired timestamp') !== false) {
+                    $message = 'An unexpected error occured. 
+                        The clock time on your server doesn\'t appear to be the cuurent time.';
+                }
+                break;
+            
+            case '403':
+                $message = 'An unexpected error occured: (403) ' . $response_error_message;
+                if (stripos($response_error_message, 'suspended') !== false || stripos($response_error_message, 'hold') !== false) {
+                    $message = 'Your AWeber account is not active or temporarily suspended.';
+                } else if (stripos($response_error_message, 'at this time') !== false) {
+                    // Suppressed the error from the users.
+                    $message = '';
+                }
+                break;
+
+            default:
+                $message = "An unexpected error occured. (".$response_error_code.") " . $response_error_message;
+                if (empty($response_error_code) && stripos($response_error_message, 'Authorization code entered') !== false) {
+                    $message = $response_error_message;
+                } else if (stripos($response_error_message, 'Connection time') !== false) {
+                    $message = 'An unexpected error occured. Please check your internet connection and try again.';
+                }
+                break;
+        }
+        echo "<div id='aweber_access_token_failed' class='error'>" . $message . "<br><br>
+                <div>Please refer to the <a target='_blank' href='" . $kb_link . "'>knowledge base
+                </a> for assistance or email us at <a href='mailto:help@aweber.com'>help@aweber.com</a></div>
+            </div>";
+    }
+
     /**
         * Print widget in sidepanel.
         *
@@ -436,6 +652,8 @@ class AWeberWebformPlugin {
         */
     function printWidget($args) {
         extract($args, EXTR_SKIP);
+
+        echo '<!-- Generated by the AWeber WordPress plugin -->';
 
         if (isset($before_widget) && !empty($before_widget)) {
             echo $before_widget;
@@ -468,6 +686,64 @@ class AWeberWebformPlugin {
         return new AWeberAPI($consumer_key, $consumer_secret);
     }
 
+    function updateWebFormSnippet($options) {
+        if (!empty($options['webform'])) {
+            $admin_options = get_option($this->adminOptionsName);
+            $aweber = $this->_get_aweber_api($admin_options['consumer_key'], $admin_options['consumer_secret']);
+            try {
+                $account = $aweber->getAccount($admin_options['access_key'], $admin_options['access_secret']);
+            } catch (AWeberException $e) {
+                $account = null;
+            }
+            if ($account) {
+                $this_form = $account->loadFromUrl($options['webform']);
+                $attrs = $this_form->attrs();
+                if (isset($attrs['components'])) {
+                    $components = $account->loadFromUrl($this_form->components_collection_link);
+                    $componentIds = array();
+                    $options['form_snippet'] = '';
+                    foreach ($components as $component) {
+                        $component_form = $account->loadFromUrl($component->web_form_link);
+                        $componentIds[] = $component_form->id;
+                        $options['form_snippet'] .= '<div class="AW-Form-'.$component_form->id.'" style="display: none;"></div>';
+                    };
+                    $options['form_snippet'] .= '
+                        <script type="text/javascript">(function(d,s,id) {
+                            var js;
+                            var fjs = d.getElementsByTagName(s)[0];
+                            var cids = [' . implode(',', $componentIds) .'];
+                            var mos = [];
+                            cids.forEach(function(cid) {
+                                mo = new MutationObserver(function(m) {
+                                    m[0].target.style = "";
+                                    mos.forEach(function(omo) { omo.disconnect(); });
+                                });
+                                mo.observe(d.getElementsByClassName("AW-Form-"+cid)[0], {childList: true});
+                                mos.push(mo);
+                            });
+                            if (d.getElementById(id)) return; js = d.createElement(s);
+                            js.id = id; js.src = "'.$this->_getWebformJsUrl($this_form).'";
+                            fjs.parentNode.insertBefore(js, fjs);
+                            }(document, "script", "aweber-wjs-'.(string)rand().'"));
+                        </script>';
+                } else {
+                    $options['form_snippet'] = '<div class="AW-Form-' . $this_form->id . '"></div>
+                        <script type="text/javascript">(function(d,s,id) {
+                            var js;
+                            var fjs = d.getElementsByTagName(s)[0];
+                            if (d.getElementById(id)) return; js = d.createElement(s);
+                            js.id = id; js.src = "' . $this->_getWebformJsUrl($this_form) . '";
+                            fjs.parentNode.insertBefore(js, fjs);
+                            }(document, "script", "aweber-wjs-' . (string)rand() . '"));
+                        </script>';
+                }
+            }
+        } else {
+            $options['form_snippet'] = '';
+        }
+        update_option($this->widgetOptionsName, $options);
+    }
+
     /**
         * Print widget settings control in admin panel.
         *
@@ -481,62 +757,8 @@ class AWeberWebformPlugin {
             if (isset($widget_data['submit']) && $widget_data['submit']) {
                 $options['list'] = $widget_data['list'];
                 $options['webform'] = $widget_data[$widget_data['list']]['webform'];
-                if ($options['webform']) {
-                    $admin_options = get_option($this->adminOptionsName);
-                    $aweber = $this->_get_aweber_api($admin_options['consumer_key'], $admin_options['consumer_secret']);
-                    try {
-                        $account = $aweber->getAccount($admin_options['access_key'], $admin_options['access_secret']);
-                    } catch (AWeberException $e) {
-                        $account = null;
-                    }
-                    if ($account) {
-                        $this_form = $account->loadFromUrl($options['webform']);
-                        $attrs = $this_form->attrs();
-                        if (isset($attrs['components'])) {
-                            $components = $account->loadFromUrl($this_form->components_collection_link);
-                            $componentIds = array();
-                            $options['form_snippet'] = '';
-                            foreach ($components as $component) {
-                                $component_form = $account->loadFromUrl($component->web_form_link);
-                                $componentIds[] = $component_form->id;
-                                $options['form_snippet'] .= '<div class="AW-Form-'.$component_form->id.'" style="display: none;"></div>';
-                            };
-                            $options['form_snippet'] .= '
-                                <script type="text/javascript">(function(d,s,id) {
-                                    var js;
-                                    var fjs = d.getElementsByTagName(s)[0];
-                                    var cids = [' . implode(',', $componentIds) .'];
-                                    var mos = [];
-                                    cids.forEach(function(cid) {
-                                        mo = new MutationObserver(function(m) {
-                                            m[0].target.style = "";
-                                            mos.forEach(function(omo) { omo.disconnect(); });
-                                        });
-                                        mo.observe(d.getElementsByClassName("AW-Form-"+cid)[0], {childList: true});
-                                        mos.push(mo);
-                                    });
-                                    if (d.getElementById(id)) return; js = d.createElement(s);
-                                    js.id = id; js.src = "'.$this->_getWebformJsUrl($this_form).'";
-                                    fjs.parentNode.insertBefore(js, fjs);
-                                    }(document, "script", "aweber-wjs-'.(string)rand().'"));
-                                </script>';
-                        } else {
-                            $options['form_snippet'] = '<div class="AW-Form-' . $this_form->id . '"></div>
-                                <script type="text/javascript">(function(d,s,id) {
-                                    var js;
-                                    var fjs = d.getElementsByTagName(s)[0];
-                                    if (d.getElementById(id)) return; js = d.createElement(s);
-                                    js.id = id; js.src = "' . $this->_getWebformJsUrl($this_form) . '";
-                                    fjs.parentNode.insertBefore(js, fjs);
-                                    }(document, "script", "aweber-wjs-' . (string)rand() . '"));
-                                </script>';
-                        }
-                    }
-                } else {
-                    $options['form_snippet'] = '';
-                }
-
-                update_option($this->widgetOptionsName, $options);
+                
+                $this->updateWebFormSnippet($options);
             }
         } else {
             ?>
@@ -574,6 +796,19 @@ class AWeberWebformPlugin {
         $form_hash = (($form_hash < 10) ? '0' : '') . $form_hash;
         $prefix = ($this->_isSplitTest($webform)) ? 'split_' : '';
         return 'https://forms.aweber.com/form/' . $form_hash . '/' . $prefix . $webform->id . '.js';
+    }
+
+    function reloadWidgetWebForm() {
+        if (isset($_GET[$this->widgetOptionsName])) {
+            $options = get_option($this->widgetOptionsName);
+
+            $this->updateWebFormSnippet($options);
+            $response = array('status' => 'success', 'message' => 'Cache reloaded successfully');
+        } else {
+            $response = array('status' => 'error', 'You cannot access the API directly.');
+        }
+        echo json_encode($response);
+        $this->_end_response();
     }
 
     /**

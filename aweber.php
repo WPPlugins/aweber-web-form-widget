@@ -1,9 +1,11 @@
 <?php
+use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
+
 /*
-Plugin Name: AWeber Web Forms
+Plugin Name: AWeber for WordPress
 Plugin URI: http://www.aweber.com/faq/questions/588/How+Do+I+Use+AWeber%27s+Webform+Widget+for+Wordpress%3F
 Description: Adds your AWeber Web Form to your sidebar
-Version: 1.1.26
+Version: 2.0.0
 Author: AWeber
 Author URI: http://www.aweber.com
 License: MIT
@@ -13,7 +15,7 @@ License: MIT
 if (function_exists('register_activation_hook')) {
     if (!function_exists('aweber_web_forms_activate')) {
         function aweber_web_forms_activate() {
-            if (version_compare(phpversion(), '5.2', '<')) {
+            if (version_compare(phpversion(), '5.6', '<')) {
                 trigger_error('', E_USER_ERROR);
             }
         }
@@ -23,14 +25,14 @@ if (function_exists('register_activation_hook')) {
 }
 
 if (isset($_GET['action']) and $_GET['action'] == 'error_scrape') {
-    die('Sorry, AWeber Web Forms requires PHP 5.2 or higher. Please deactivate AWeber Web Forms.');
+    die('Sorry, AWeber Web Forms requires PHP 5.6 or higher. Please deactivate AWeber Web Forms.');
 }
 
 // Initialize plugin.
 if (!class_exists('AWeberWebformPlugin')) {
     require_once(dirname(__FILE__) . '/php/aweber_api/aweber_api.php');
     require_once(dirname(__FILE__) . '/php/aweber_webform_plugin.php');
-    $aweber_webform_plugin = new AWeberWebformPlugin();
+    $aweber_webform_plugin = new AWeberWebformPluginAlias\AWeberWebformPlugin();
 
     $options = get_option('AWeberWebformPluginWidgetOptions');
     if ($options['create_subscriber_comment_checkbox'] == 'ON' && is_numeric($options['list_id_create_subscriber']))
@@ -63,20 +65,22 @@ if (!function_exists('AWeberFormsWidgetController_ap')) {
         if (!isset($aweber_webform_plugin)) {
             return;
         }
-        if (function_exists('add_options_page')) {
-            add_options_page('AWeber Web Form', 'AWeber Web Form', 'manage_options', basename(__FILE__), array(&$aweber_webform_plugin, 'printAdminPage'));
-        }
-        if (function_exists('add_filter')) {
-            add_filter("plugin_action_links_aweber-web-form-widget/aweber.php", 'add_aweber_settings_link');
-        }
-    }
-}
 
-if (!function_exists('add_aweber_settings_link')) {
-    function add_aweber_settings_link($links) {
-            $settings_link = '<a href="options-general.php?page=aweber.php">Settings</a>';
-            array_unshift($links, $settings_link);
-            return $links;
+        // Create AWeber top menu.
+        add_menu_page('AWeber Web Form', 'AWeber', 'manage_options', 'aweber_web_form', 
+            array(&$aweber_webform_plugin, 'printSignupInfo'), plugins_url('AWeber_white_logo.png', __FILE__), 30);
+
+        // Create AWeber 'Forms' sub menu
+        add_submenu_page('aweber_web_form', 'Forms', 'Forms', 'manage_options', 'aweber_web_form', 
+            array(&$aweber_webform_plugin, 'printSignupInfo'));
+
+        // Create AWeber 'Advanced Options' sub menu
+        add_submenu_page('aweber_web_form', 'Advanced Options', 'Advanced Options', 'manage_options', 
+            'aweber.php', array(&$aweber_webform_plugin, 'printAdminPage'));
+
+        // Create AWeber 'System Info' sub menu
+        add_submenu_page('aweber_web_form', 'System Info', 'System Info', 'manage_options', 'aweber_system_info',
+            array(&$aweber_webform_plugin, 'printSystemInfo'));
     }
 }
 
@@ -95,6 +99,7 @@ if (!function_exists('AWeberRegisterSettings')) {
             register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_comment_checkbox_toggle');
             register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_registration_checkbox_toggle');
             register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_signup_text_value');
+            register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_analytics_checkbox_toggle');
 
             $pluginAdminOptions = get_option($aweber_webform_plugin->adminOptionsName);
             if ($pluginAdminOptions['access_key'] == '') {
@@ -128,8 +133,11 @@ if (isset($aweber_webform_plugin)) {
     add_action('plugins_loaded', 'AWeberFormsWidgetController_widget');
     add_action('admin_print_scripts', array(&$aweber_webform_plugin, 'addHeaderCode'));
     add_action('wp_ajax_get_widget_control', array(&$aweber_webform_plugin, 'printWidgetControlAjax'));
-
     add_action('wp_dashboard_setup', array(&$aweber_webform_plugin, 'aweber_add_dashboard_widgets'));
     // Filters
+    add_action('wp_enqueue_scripts', array(&$aweber_webform_plugin, 'loadAWeberPluginScripts'));
+    // Ajax calls.
+    add_action('wp_ajax_get_signup_webforms', array(&$aweber_webform_plugin, 'getSignupWebformsList'));
+    add_action('wp_ajax_reload_aweber_cache', array(&$aweber_webform_plugin, 'reloadWidgetWebForm'));
 }
 ?>

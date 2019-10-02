@@ -1,6 +1,7 @@
 <?php
+namespace AWeberWebFormPluginNamespace;
 
-class AWeberException extends Exception { }
+class AWeberException extends \Exception { }
 
 /**
  * Thrown when the API returns an error. (HTTP status >= 400)
