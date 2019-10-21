@@ -123,6 +123,7 @@
 						<thead>
 						 	<tr>
 						    	<th>Name</th>
+						    	<th>Shortcode</th>
 						    	<th>Tags</th>
 						    	<th>Type</th>
 						    	<th>Displays</th>
@@ -169,7 +170,7 @@
 					<table class="split-webform-list" cellpadding="0" cellspacing="0" width="100%">
 						<thead>
 						 	<tr>
-						 		<th>Split Test Actions</th>
+						 	<th>Split Test Actions</th>
 						    	<th>Sign Up Form</th>
 						    	<th>Tags</th>
 						    	<th>Probability</th>
@@ -224,8 +225,9 @@
 							jQuery.each(response.webforms, function(key, value) {
 								web_forms += '<tr>\
 							   		<td>' + value.name + '</td>\
+							   		<td>' + value.shortcode + '</td>\
 							   		<td>' + (value.tags || '-') + '</td>\
-							   		<td>' + value.type + '</td>\
+									<td>' + value.type + '</td>\
 							   		<td>' + value.displays + '</td>\
 							   		<td>' + value.submissions + '</td>\
 							   		<td>' + value.conversion_rate + '</td>\
@@ -238,7 +240,7 @@
 									web_forms += '<tr>';
 									if (k == 0) {
 										web_forms += '<td rowspan="'+value.size+'"> <b> Name: </b> '
-										 + value.test_name + ' </br> <b> Where: </b>' + value.widget_sidebar_name + ' </td>';
+										 + value.test_name + ' </br> <b> Where: </b>' + value.widget_sidebar_name + '</br> <br> <b> Shortcode: </b> </br> ' +  value.shortcode + ' </td>';
 									}
 									web_forms += '<td>' + v.sign_up_form + '</td>\
 										<td>' + (v.tags || '-') + '</td>\

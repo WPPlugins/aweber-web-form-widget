@@ -5,7 +5,7 @@ use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
 Plugin Name: AWeber for WordPress
 Plugin URI: http://www.aweber.com/faq/questions/588/How+Do+I+Use+AWeber%27s+Webform+Widget+for+Wordpress%3F
 Description: Adds your AWeber Web Form to your sidebar
-Version: 2.0.1
+Version: 2.1.0
 Author: AWeber
 Author URI: http://www.aweber.com
 License: MIT
@@ -35,22 +35,24 @@ if (!class_exists('AWeberWebformPlugin')) {
     $aweber_webform_plugin = new AWeberWebformPluginAlias\AWeberWebformPlugin();
 
     $options = get_option('AWeberWebformPluginWidgetOptions');
-    if ($options['create_subscriber_comment_checkbox'] == 'ON' && is_numeric($options['list_id_create_subscriber']))
+
+    if ($options['create_subscriber_comment_checkbox'] == 'ON' && is_numeric($options['aweber_comment_subscriber_listid']))
     {
         /* The following line adds the checkbox to the comment form.
          * If problems persist, the code can be changed to
          * any of the following 3 lines. Just add a # before
          * the line that is currently active, and remove the
          * # from the line you wish to use. */
-        add_action('comment_form',array(&$aweber_webform_plugin,'add_checkbox'));
-        #add_filter('comment_form_after_fields',array(&$aweber_webform_plugin,'add_checkbox'));
-        #add_filter('thesis_hook_after_comment_box',array(&$aweber_webform_plugin,'add_checkbox'));
+        add_action('comment_form',array(&$aweber_webform_plugin,'add_comment_checkbox'));
+        #add_filter('comment_form_after_fields',array(&$aweber_webform_plugin,'add_comment_checkbox'));
+        #add_filter('thesis_hook_after_comment_box',array(&$aweber_webform_plugin,'add_comment_checkbox'));
         // End
         add_action('comment_post',array(&$aweber_webform_plugin,'grab_email_from_comment'));
     }
-    if ($options['create_subscriber_registration_checkbox'] == 'ON' && is_numeric($options['list_id_create_subscriber']))
+
+    if ($options['create_subscriber_registration_checkbox'] == 'ON' && is_numeric($options['aweber_register_subscriber_listid']))
     {
-        add_action('register_form',array(&$aweber_webform_plugin,'add_checkbox'));
+        add_action('register_form',array(&$aweber_webform_plugin,'add_register_checkbox'));
         add_action('register_post',array(&$aweber_webform_plugin,'grab_email_from_registration'));
     }
     add_action('comment_unapproved_to_approved',array(&$aweber_webform_plugin,'comment_approved'));
@@ -98,8 +100,15 @@ if (!function_exists('AWeberRegisterSettings')) {
             register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_webform_oauth_removed');
             register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_comment_checkbox_toggle');
             register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_registration_checkbox_toggle');
-            register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_signup_text_value');
             register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_analytics_checkbox_toggle');
+
+            register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_comment_subscriber_text');
+            register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_register_subscriber_text');
+            register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_register_subscriber_listid');
+            register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_comment_subscriber_listid');
+            register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_comment_subscriber_tags');
+            register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_register_subscriber_tags');
+            register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_option_submitted');
 
             $pluginAdminOptions = get_option($aweber_webform_plugin->adminOptionsName);
             if ($pluginAdminOptions['access_key'] == '') {
@@ -139,5 +148,7 @@ if (isset($aweber_webform_plugin)) {
     // Ajax calls.
     add_action('wp_ajax_get_signup_webforms', array(&$aweber_webform_plugin, 'getSignupWebformsList'));
     add_action('wp_ajax_reload_aweber_cache', array(&$aweber_webform_plugin, 'reloadWidgetWebForm'));
+    
+    add_shortcode('aweber', array(&$aweber_webform_plugin, 'aweberShortcodeHandler'));
 }
 ?>

@@ -3,8 +3,8 @@ Contributors: aweber
 Donate link: http://www.aweber.com
 Tags: email, marketing, email marketing, webform, web, form, aweber, mailing list, API, newsletter
 Requires at least: 4.7
-Tested up to: 5.2.3
-Stable tag: 2.0.1
+Tested up to: 5.2.4
+Stable tag: 2.1.0
 Requires PHP: 5.6
 
 Easily grow your email list with AWeber. Embed sign up forms, and automatically add visitors to your AWeber account when they fill out a form or leave a comment on your WordPress site. Quickly track results so you know what’s working and what’s not.
@@ -23,7 +23,7 @@ With this plugin from AWeber Communications, you can quickly and easily grow you
 
 Here are a few of the ways this plugin can help you easily build and manage your email list and accelerate the growth of your business:  
 
-* Increase your number of email subscribers immediately. Quickly add an existing AWeber sign up form to any widget area (like the header or footer section) on your site.
+* Increase your number of email subscribers immediately. Quickly add an existing AWeber sign up form anywhere on your WordPress website via widget or shortcode.
 
 * Track performance of your sign up forms to see how they're impacting your email list growth. You’ll learn what’s working and what’s not, so you can quickly optimize results.
 
@@ -57,6 +57,11 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 5. Verify the health of the AWeber plugin
 
 == Changelog ==
+= 2.1.0 =
+* Separated commenting from new user settings
+* Added tag support for commenting and new users
+* Added shortcode support for sign up forms and split test forms
+
 = 2.0.1 =
 * Fixed issue with missing resources
 
@@ -185,6 +190,9 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 
 == Upgrade Notice ==
 
+= 2.0.0 =
+Please update! We’ve moved to our own menu, added Sign Up Form & Split Testing stats, added the ability to include your AWeber analytics JavaScript file, and added a System Info page for troubleshooting.
+
 = 1.1 =
 * Add subscribers to a list by commenting and blog registrations.
 * Added Dashboard widget that displays list statistics and AWeber blog updates.
@@ -194,8 +202,3 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 
 = 1.0 =
 * Initial release.
-
-== Upgrade Notice ==
- 
-= 2.0.1 =
-Please update! We’ve moved to our own menu, added Sign Up Form & Split Testing stats, added the ability to include your AWeber analytics JavaScript file, and added a System Info page for troubleshooting.

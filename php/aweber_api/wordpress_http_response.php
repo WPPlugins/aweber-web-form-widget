@@ -19,6 +19,7 @@ class WordpressHttpResponse {
 
         $this->headers = array(
             'Http-Version' => $http_response->protocol_version,
+            'Location'  => wp_remote_retrieve_header($response, 'Location'),
             'Status-Code' => $http_response->status_code . ' ' . explode(' ', $http_response->raw)['2'],
             'Status' => $http_response->status_code,
             'Content-Type' => wp_remote_retrieve_header($response, 'Content-Type'),

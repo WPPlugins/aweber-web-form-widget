@@ -6,7 +6,6 @@
     <form name="aweber_forms_import_form" method="post" action="options.php">
         <?php wp_nonce_field('update-options'); ?>
         <input type="hidden" name="aweber_forms_import_hidden" value="Y">
-        <table class="form-table">
             <?php
                 $pluginAdminOptions = get_option($this->adminOptionsName);
                 $options = get_option($this->widgetOptionsName);
@@ -25,30 +24,45 @@
                 if ($oauth_removed == 'TRUE' || (!empty($_GET['reauth']) && $_GET['reauth'] == True)) {
                     $authorization_removed = True;
                 }
-                if ($oauth_removed == 'FALSE') {
-                    if (get_option('aweber_comment_checkbox_toggle') == 'OFF' and
-                        get_option('aweber_registration_checkbox_toggle') == 'OFF')
-                    {
-                        $options['create_subscriber_comment_checkbox'] = 'OFF';
-                        $options['create_subscriber_registration_checkbox'] = 'OFF';
-                    }
-                    else {
-                        echo $this->messages['no_list_selected'];
-                        $error = True;
-                    }
-                }
 
-                if (is_numeric($oauth_removed)) {
-                    $options['list_id_create_subscriber'] = $oauth_removed;
-                    $options['create_subscriber_comment_checkbox'] = get_option('aweber_comment_checkbox_toggle');
-                    $options['create_subscriber_registration_checkbox'] = get_option('aweber_registration_checkbox_toggle');
-                    $options['aweber_add_analytics_checkbox'] = get_option('aweber_analytics_checkbox_toggle');
-                    if (strlen(get_option('aweber_signup_text_value')) < 7)
-                        echo $this->messages['signup_text_too_short'];
-                    else {
-                        $options['create_subscriber_signup_text'] = get_option('aweber_signup_text_value');
+                if (get_option('aweber_option_submitted') == 'TRUE') {
+                    if (get_option('aweber_comment_checkbox_toggle') == 'ON') {
+                        if (get_option('aweber_comment_subscriber_listid') == 'FALSE') {
+                            echo $this->messages['no_list_selected'];
+                            $error = True;
+                        }
                     }
-                    update_option($this->widgetOptionsName, $options);
+
+                    if (get_option('aweber_registration_checkbox_toggle') == 'ON') {
+                        if (get_option('aweber_register_subscriber_listid') == 'FALSE' && !$error) {
+                            echo $this->messages['no_list_selected'];
+                            $error = True;
+                        }
+                    }
+                
+                    // Update the widgetOptionsName row, Only if the Form is submitted and no error. 
+                    if (!$error) {
+                        $options['create_subscriber_comment_checkbox'] = get_option('aweber_comment_checkbox_toggle');
+                        $options['create_subscriber_registration_checkbox'] = get_option('aweber_registration_checkbox_toggle');
+                        $options['aweber_add_analytics_checkbox'] = get_option('aweber_analytics_checkbox_toggle');
+                        $options['aweber_register_subscriber_listid'] = get_option('aweber_register_subscriber_listid');
+                        $options['aweber_comment_subscriber_listid'] = get_option('aweber_comment_subscriber_listid');
+                        $options['aweber_comment_subscriber_tags'] = get_option('aweber_comment_subscriber_tags');
+                        $options['aweber_register_subscriber_tags'] = get_option('aweber_register_subscriber_tags');
+                            
+                        if (get_option('aweber_comment_checkbox_toggle') == 'ON' && strlen(get_option('aweber_comment_subscriber_text')) < 7) {
+                            echo $this->messages['signup_text_too_short'];
+                        } else if (get_option('aweber_registration_checkbox_toggle') == 'ON' && strlen(get_option('aweber_register_subscriber_text')) < 7) {
+                            echo $this->messages['signup_text_too_short'];
+                        } else {
+                            $options['aweber_comment_subscriber_text']  = get_option('aweber_comment_subscriber_text');
+                            $options['aweber_register_subscriber_text'] = get_option('aweber_register_subscriber_text');
+                        }
+                        update_option($this->widgetOptionsName, $options);
+                    }
+                    
+                    // Update the Form submitted values as False.
+                    update_option('aweber_option_submitted', 'FALSE');
                 }
 
                 if ($authorization_removed) {
@@ -96,7 +110,7 @@
                     try {
                         $aweber = $this->_get_aweber_api($consumer_key, $consumer_secret);
                         $account = $aweber->getAccount($access_key, $access_secret);
-                    } catch (AWeberException $e) {
+                    } catch (AWeberWebformPluginAlias\AWeberException $e) {
                         $error_ = get_class($e);
                         $account = null;
                     }
@@ -143,72 +157,171 @@
                     }
                 }
             ?>
+        
         <?php if ($authorize_success) { ?>
-
-        <p>You've successfully connected to your AWeber account!
-            <input type="submit" id="aweber-settings-button" class="button-primary" value="<?php _e($button_value) ?>" />
-        </p>
-        <h2> Sidebar Webform Settings </h2>
-        <p>Go to the <a href="widgets.php">Widgets Page</a> and drag the AWeber Web Form widget into your widget area.</p>
-        <h2> Subscribe By Commenting </h2>
-        Allow readers to subscribe to your mailing list when they register or leave a comment</br></br>
-        <?php
-            $lists = $account->lists;
-            if (!empty($lists)) {
-                if ($lists->data['total_size'] == 1) {
-                    $options['list_id_create_subscriber'] = $lists->data['entries'][0]['id'];
-                    update_option('AWeberWebformPluginWidgetOptions', $options);
-                }
-                ?>
-                <label for="<?php echo $this->widgetOptionsName; ?>-list">
-                    Select the list you'd like people to subscribe to:
-                </label>
-                <select style="width:250px;display:block;margin-bottom:15px;margin-top:5px" class="widefat <?php echo $this->widgetOptionsName; ?>-list" name="<?php echo $this->widgetOptionsName; ?>[list]" id="<?php echo $this->widgetOptionsName; ?>-list">
-<option value="FALSE">Select A List</option>
-            <?php foreach ($lists as $this_list): ?>
-            <option value="<?php echo $this_list->id; ?>"<?php echo ($this_list->id == $options['list_id_create_subscriber']) ? ' selected="selected"' : ""; ?>><?php echo $this_list->name; ?></option>
-            <?php endforeach; ?>
-</select>
-            <?php } else { ?>
-            This AWeber account does not currently have any lists.
-            <?php } ?>
-            <p>
-                <input type="checkbox" name="aweber_comment_checkbox" id="aweber-create-subscriber-comment-checkbox" <?php if($options['create_subscriber_comment_checkbox'] == 'ON') echo 'checked="checked"'; ?> value="">
-                <label for="aweber-create-subscriber-comment-checkbox">Allow subscriptions when visitors comment.</label>
+            <!-- AWeber Authorization successfull -->
+            <p> 
+                You've successfully connected to your AWeber account!
+                <input type="submit" id="aweber-settings-button" class="button-primary" value="<?php _e($button_value) ?>" />
             </p>
 
+            <!-- Sidebar Settings -->
+            <h2> Sidebar Webform Settings </h2>
             <p>
-                <input type="checkbox" name="aweber_registration_checkbox" id="aweber-create-subscriber-registration-checkbox"
-                <?php if($options['create_subscriber_registration_checkbox'] == 'ON') echo 'checked="checked"'; ?> value="">
-                <label for="aweber-create-subscriber-registration-checkbox">Allow subscriptions when visitors register to your blog.</label>
+                Go to the <a href="widgets.php">Widgets Page</a> and drag the AWeber Web Form widget into your widget area.
             </p>
 
-            <label for="aweber-create-subscriber-signup-text">
-                Promotion text:
-            </label>
-            <input type="text" size="50" name="aweber_signup_text" id="aweber-create-subscriber-signup-text" value="<?php echo $options['create_subscriber_signup_text'];?>" />
+            <?php $lists = $account->lists ?>
 
+            <!-- Advanced option settings -->
+            <h2>Advanced Options</h2>
+            <div class="">
+                <div class="" style="float: left">
+                    <input type="checkbox" name="aweber_comment_checkbox" id="aweber-create-subscriber-comment-checkbox" 
+                        <?php echo ($options['create_subscriber_comment_checkbox'] == 'ON') ? 'checked="checked"' : ''; ?> value="">
+                    <label for="aweber-create-subscriber-comment-checkbox">Add Subscribers when visitors leave a comment.</label>
+
+                    <br>
+
+                    <div style="margin-top: 5%"></div>
+
+                    <label style="display: block;">
+                        Add Subscriber to:
+                    </label>
+                    <?php if (!empty($lists)): ?>
+                        <select style="display:block;margin-bottom:15px;margin-top:5px" 
+                            class="widefat <?php echo $this->widgetOptionsName; ?>-comment-list">
+                            <option value="FALSE">Select A List</option>
+                            <?php foreach ($lists as $list): ?>
+                                <option value="<?php echo $list->id; ?>"
+                                    <?php echo ($list->id == $options['aweber_comment_subscriber_listid']) ? ' selected="selected"' : ""; ?>>
+                                    <?php echo $list->name; ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    <?php else: ?>
+                        <p>This AWeber account does not currently have any lists.</p>
+                    <?php endif; ?>
+
+                    <label style="display: block;">
+                        Add Tag(s): (separate tags with commas)
+                    </label>
+                    <input type="text" placeholder="Add Tags" style="width: 100%" id="aweber-comment-subscriber-tags-input" value="<?php echo $options['aweber_comment_subscriber_tags'];?>" />
+
+                    <br><br>
+
+                    <label style="display: block;">
+                        Subscription Label:
+                    </label>
+                    <input type="text" placeholder="Subscription Label" style="width: 100%" id="aweber-comment-subscriber-input" value="<?php echo $options['aweber_comment_subscriber_text'];?>" />
+                </div>
+                <?php if(wp_is_mobile()): ?>
+                    <div class="" style="float: left; margin-top: 10%">
+                <?php else:?>
+                    <div class="" style="float: left; margin-left: 10%">
+                <?php endif; ?>
+                    <input type="checkbox" name="aweber_registration_checkbox" id="aweber-create-subscriber-registration-checkbox"
+                        <?php echo ($options['create_subscriber_registration_checkbox'] == 'ON') ? 'checked="checked"' : ''; ?> value="">
+                    <label for="aweber-create-subscriber-registration-checkbox">Add Subscribers when visitors register for your blog.</label>
+
+                    <br>
+
+                    <div style="margin-top: 5%"></div>
+
+                    <label style="display: block;">
+                        Add Subscriber to:
+                    </label>
+                    <?php if (!empty($lists)): ?>
+                        <select style="display:block;margin-bottom:15px;margin-top:5px" 
+                            class="widefat <?php echo $this->widgetOptionsName; ?>-register-list">
+                            <option value="FALSE">Select A List</option>
+                            <?php foreach ($lists as $list): ?>
+                                <option value="<?php echo $list->id; ?>"
+                                    <?php echo ($list->id == $options['aweber_register_subscriber_listid']) ? ' selected="selected"' : ""; ?>>
+                                    <?php echo $list->name; ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    <?php else: ?>
+                        <p>This AWeber account does not currently have any lists.</p>
+                    <?php endif; ?>
+
+                    <label style="display: block;">
+                        Add Tag(s): (separate tags with commas)
+                    </label>
+                    <input type="text" placeholder="Add Tags" style="width: 100%" id="aweber-register-subscriber-tags-input" value="<?php echo $options['aweber_register_subscriber_tags'];?>" />
+
+                    <br><br>
+
+                    <label style="display: block;">
+                        Subscription Label:
+                    </label>
+                    <input type="text" placeholder="Subscription Label" style="width: 100%" id="aweber-register-subscriber-input" value="<?php echo $options['aweber_register_subscriber_text'];?>" />
+                </div>
+                <div style="clear: both"></div>
+            </div>
+
+            <!-- Auto Add the Analytics JavaScript -->
             <h2> Analytics Event Tracking </h2>
             <p>
                 <input type="checkbox" id="aweber-add-analytics-checkbox" <?php echo $options['aweber_add_analytics_checkbox'] == 'ON' ? 'checked' : '' ?> >
                 <label for="aweber-add-analytics-checkbox">Automatically add analytics JavaScript file to your website.</label>
             </p>
-        </table>
 
-        <p class="submit">
-            <input type="submit" id="aweber-settings-save-button" class="button-primary" value="<?php _e('Save') ?>" />
-        </p>
+            <!-- Submit Button -->
+            <p class="submit">
+                <input type="submit" id="aweber-settings-save-button" class="button-primary" value="<?php _e('Save') ?>" />
+            </p>
 
-        <input type="hidden" id="aweber-settings-hidden-value" name="aweber_webform_oauth_removed" value="TRUE" />
-        <input type="hidden" id="aweber-settings-hidden-comment-checkbox-value" name="aweber_comment_checkbox_toggle" value="<?php echo $options['create_subscriber_comment_checkbox'];?>" />
-        <input type="hidden" id="aweber-settings-hidden-registration-checkbox-value" name="aweber_registration_checkbox_toggle" value="<?php echo $options['create_subscriber_registration_checkbox'];?>" />
-        <input type="hidden" id="aweber-settings-hidden-signup-text-value" name="aweber_signup_text_value" value="<?php echo $options['create_subscriber_signup_text'];?>" />
-        <input type="hidden" id="aweber-settings-hidden-analytics-checkbox-toggle" name="aweber_analytics_checkbox_toggle" value="<?php echo $options['aweber_add_analytics_checkbox'];?>" />
+            <!-- Hidden fields -->
+
+            <!-- Oauth Sattus field -->
+            <input type="hidden" id="aweber-settings-hidden-value" name="aweber_webform_oauth_removed" value="TRUE" />
+
+            <!-- Form Submitted status field -->
+            <input type="hidden" name="aweber_option_submitted" value="TRUE" />
+
+            <!-- AWeber Register Subscriber LIST ID -->
+            <input type="hidden" id="aweber-settings-hidden-register-subscriber-listid" 
+                name="aweber_register_subscriber_listid" value="<?php echo $options['aweber_register_subscriber_listid'];?>" />
+
+            <!-- AWeber Register Subscriber LIST ID -->
+            <input type="hidden" id="aweber-settings-hidden-comment-subscriber-listid" 
+                name="aweber_comment_subscriber_listid" value="<?php echo $options['aweber_comment_subscriber_listid'];?>" />
+
+            <!-- AWeber Comment subscriber status field -->
+            <input type="hidden" id="aweber-settings-hidden-comment-checkbox-value" 
+                name="aweber_comment_checkbox_toggle" value="<?php echo $options['create_subscriber_comment_checkbox'];?>" />
+
+            <!-- AWeber Register subscriber status field -->
+            <input type="hidden" id="aweber-settings-hidden-registration-checkbox-value" 
+                name="aweber_registration_checkbox_toggle" value="<?php echo $options['create_subscriber_registration_checkbox'];?>" />
+
+            <!-- AWeber Comment subscriber tag field -->
+            <input type="hidden" id="aweber-settings-hidden-comment-tags" 
+                name="aweber_comment_subscriber_tags" value="<?php echo $options['aweber_comment_subscriber_tags'];?>" />
+
+            <!-- AWeber Register subscriber tag field -->
+            <input type="hidden" id="aweber-settings-hidden-register-tags" 
+                name="aweber_register_subscriber_tags" value="<?php echo $options['aweber_register_subscriber_tags'];?>" />
+
+            <!-- AWeber Comment Subscriber signup text -->
+            <input type="hidden" id="aweber-settings-hidden-comment-text-value" 
+                name="aweber_comment_subscriber_text" value="<?php echo $options['aweber_comment_subscriber_text'];?>" />
+
+            <!-- AWeber Regsiter Subscriber signup text -->
+            <input type="hidden" id="aweber-settings-hidden-register-text-value" 
+                name="aweber_register_subscriber_text" value="<?php echo $options['aweber_register_subscriber_text'];?>" />
+
+            <!-- AWeber Analytics status field -->
+            <input type="hidden" id="aweber-settings-hidden-analytics-checkbox-toggle" 
+                name="aweber_analytics_checkbox_toggle" value="<?php echo $options['aweber_add_analytics_checkbox'];?>" />
 
         <?php } else if($temp_error || $error) { ?>
             <br />
             <br />
         <?php } else { ?>
+            <table class="form-table">
             <tr valign="top">
             <th scope="row">Step 1:</th>
             <td><a target="_blank"
@@ -242,9 +355,32 @@
 
         <script type="text/javascript">
             jQuery('#aweber-settings-save-button').live('click', function() {
-                jQuery('#aweber-settings-hidden-value').val(jQuery('#AWeberWebformPluginWidgetOptions-list').val());
-                jQuery('#aweber-settings-hidden-signup-text-value').val(jQuery('#aweber-create-subscriber-signup-text').val());
+                var comment_list = jQuery('.AWeberWebformPluginWidgetOptions-comment-list').val();
+                var register_list = jQuery('.AWeberWebformPluginWidgetOptions-register-list').val();
+
+                jQuery('#aweber-settings-hidden-value').val('FALSE');
+
+                if (jQuery('#aweber-create-subscriber-comment-checkbox').is(':checked')) {
+                    jQuery('#aweber-settings-hidden-comment-subscriber-listid').val(comment_list);
+                    jQuery('#aweber-settings-hidden-comment-tags').val(jQuery('#aweber-comment-subscriber-tags-input').val());
+                    jQuery('#aweber-settings-hidden-comment-text-value').val(jQuery('#aweber-comment-subscriber-input').val());
+                } else {
+                    jQuery('#aweber-settings-hidden-comment-subscriber-listid').val('FALSE');
+                    jQuery('#aweber-settings-hidden-comment-tags').val('');
+                    jQuery('#aweber-settings-hidden-comment-text-value').val('');
+                }
+
+                if (jQuery('#aweber-create-subscriber-registration-checkbox').is(':checked')) {
+                    jQuery('#aweber-settings-hidden-register-subscriber-listid').val(register_list);
+                    jQuery('#aweber-settings-hidden-register-tags').val(jQuery('#aweber-register-subscriber-tags-input').val());
+                    jQuery('#aweber-settings-hidden-register-text-value').val(jQuery('#aweber-register-subscriber-input').val());
+                } else {
+                    jQuery('#aweber-settings-hidden-register-subscriber-listid').val('FALSE');
+                    jQuery('#aweber-settings-hidden-register-tags').val('');
+                    jQuery('#aweber-settings-hidden-register-text-value').val('');
+                }
             });
+
             jQuery('#aweber-create-subscriber-comment-checkbox').live('change', function() {
                 if (jQuery(this).attr('checked') != undefined &&
                     jQuery(this).attr('checked') != false) {

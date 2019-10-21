@@ -21,7 +21,7 @@ class AWeberWebformPlugin {
         $this->messages['auth_required'] = '<div id="aweber_auth_error" class="error">AWeber Web Form requires authentication. You will need you to update your <a href="' . $aweber_settings_url . '">settings</a> in order to continue to use AWeber Web Form.</div>';
         $this->messages['auth_error'] = '<div id="aweber_auth_error" class="error">AWeber Web Form authentication failed.  Please verify the <a href="' . $aweber_settings_url . '">settings</a> to continue to use AWeber Web Form.</div>';
         $this->messages['auth_failed'] = '<div id="aweber_auth_failed" class="error">AWeber Web Form authentication failed, <a href="' . $aweber_settings_url . '">please reconnect</a>.  </div>';
-        $this->messages['signup_text_too_short'] = '<div id="aweber_signup_text_too_long" class="error">The signup text was too short. Please make sure it is at least 7 characters.</div>';
+        $this->messages['signup_text_too_short'] = '<div id="aweber_signup_text_too_long" class="error">The subscriber label was too short. Please make sure it is at least 7 characters.</div>';
         $this->messages['no_list_selected'] = '<div id="aweber_no_list_selected" class="error">Your changes were not saved, as no list was selected.</div>';
         $this->messages['temp_error'] = '<div id="aweber_temp_error" class="error">Unable to connect to AWeber\'s API.  Please refresh the page, or <a href="' . admin_url('admin.php?page=aweber.php&reauth=true') . '">attempt to reauthorize.</a></div>';
 
@@ -50,7 +50,6 @@ class AWeberWebformPlugin {
             'list',
             'webform',
             'form_snippet',
-            'list_id_create_subscriber',
             'selected_signup_form_list_id',
             'selected_split_test_form_list_id',
         );
@@ -60,7 +59,12 @@ class AWeberWebformPlugin {
         $keys = array(
             'create_subscriber_comment_checkbox' => 'ON',
             'create_subscriber_registration_checkbox' => 'ON',
-            'create_subscriber_signup_text' => "Sign up to our newsletter!",
+            'aweber_comment_subscriber_text' => "Sign up to our newsletter!",
+            'aweber_register_subscriber_text' => "Sign up to our newsletter!",
+            'aweber_register_subscriber_listid' => null,
+            'aweber_comment_subscriber_listid'  => null,
+            'aweber_register_subscriber_tags'   => '',
+            'aweber_comment_subscriber_tags'    => '',
             'aweber_add_analytics_checkbox' => 'OFF',
             'aweber_analytics_src'  => null,
             'create_sub_comment_ids' => array(),
@@ -69,6 +73,21 @@ class AWeberWebformPlugin {
             if (!isset($options[$key]) or ($options[$key] == null))
                 $options[$key] = $value;
         }
+
+        /* Delete OLD Keys: Code will be executed, only if the create_subscriber_signup_text key is set.  */
+        if (isset($options['create_subscriber_signup_text'])):
+            $options['aweber_comment_subscriber_text']  = $options['create_subscriber_signup_text'];
+            $options['aweber_register_subscriber_text'] = $options['create_subscriber_signup_text'];
+
+            $options['aweber_register_subscriber_listid'] = $options['list_id_create_subscriber'];
+            $options['aweber_comment_subscriber_listid']  = $options['list_id_create_subscriber'];
+
+            unset($options['create_subscriber_signup_text']);
+            unset($options['list_id_create_subscriber']);
+
+            delete_option('aweber_signup_text_value');
+            update_option('aweber_webform_oauth_removed', 'FALSE');
+        endif;
         update_option($this->widgetOptionsName, $options);
     }
 
@@ -93,9 +112,10 @@ class AWeberWebformPlugin {
                 echo $this->messages['auth_failed'];
             }
             else {
+                /*  Subscribers after leaving a comment.  */
                 try {
-                    if (is_numeric($options['list_id_create_subscriber'])) {
-                        $list = $account->loadFromUrl('/accounts/' . $account->id . '/lists/' . $options['list_id_create_subscriber']);
+                    if (is_numeric($options['aweber_comment_subscriber_listid'])) {
+                        $list = $account->loadFromUrl('/accounts/' . $account->id . '/lists/' . $options['aweber_comment_subscriber_listid']);
                     ?>
                     <ul>
                         <li>
@@ -113,12 +133,41 @@ class AWeberWebformPlugin {
                     </ul>
                     <?php
                     }
-                }
-                catch (Exception $exc) {
+                } catch (AWeberAPIException $exc) {
                     #List ID was not in this account
                     if ($exc->type === 'NotFoundError') {
                         $options = get_option($this->widgetOptionsName);
-                        $options['list_id_create_subscriber'] = null;
+                        $options['aweber_comment_subscriber_listid'] = null;
+                        update_option($this->widgetOptionsName, $options);
+                    }
+                }
+
+                /*  Subscribers when register to the blog.  */
+                try {
+                    if (is_numeric($options['aweber_register_subscriber_listid'])) {
+                        $list = $account->loadFromUrl('/accounts/' . $account->id . '/lists/' . $options['aweber_register_subscriber_listid']);
+                    ?>
+                    <ul>
+                        <li>
+                            <strong>List name: </strong><?php echo $list->name;?> <br>
+                        </li>
+                        <li>
+                            <strong>Subscribed today to this list: </strong><?php echo $list->total_subscribers_subscribed_today;?> <br>
+                        </li>
+                        <li>
+                            <strong>Subscribed yesterday to this list: </strong><?php echo $list->total_subscribers_subscribed_yesterday;?> <br>
+                        </li>
+                        <li>
+                            <strong>Total subscribers on this list: </strong><?php echo $list->total_subscribed_subscribers;?> <br>
+                        </li>
+                    </ul>
+                    <?php
+                    }
+                } catch (AWeberAPIException $exc) {
+                    #List ID was not in this account
+                    if ($exc->type === 'NotFoundError') {
+                        $options = get_option($this->widgetOptionsName);
+                        $options['aweber_register_subscriber_listid'] = null;
                         update_option($this->widgetOptionsName, $options);
                     }
                 }
@@ -208,14 +257,21 @@ class AWeberWebformPlugin {
         wp_dashboard_rss_control( 'aweber_dashboard_widget' );
     }
 
-    function add_checkbox()
-    {
+    function add_register_checkbox() {
+        $this->add_checkbox('aweber_register_subscriber_text');
+    }
+
+    function add_comment_checkbox() {
+        $this->add_checkbox('aweber_comment_subscriber_text');
+    }
+
+    function add_checkbox($key) {
         $options = get_option($this->widgetOptionsName);
         ?>
         <p>
         <input value="1" id="aweber_checkbox" type="checkbox" style="width:inherit;" name="aweber_signup_checkbox"/>
             <label for="aweber_checkbox">
-            <?php echo $options['create_subscriber_signup_text'];?>
+            <?php echo $options[$key]; ?>
             </label>
         </p>
         </br>
@@ -233,16 +289,21 @@ class AWeberWebformPlugin {
         );
         update_option($this->adminOptionsName, $admin_options);
         $options = get_option($this->widgetOptionsName);
-        $options['list_id_create_subscriber'] = null;
+        $options['aweber_register_subscriber_listid'] = null;
+        $options['aweber_comment_subscriber_listid'] = null;
         update_option($this->widgetOptionsName, $options);
         delete_option('aweber_webform_oauth_id');
         delete_option('aweber_webform_oauth_removed');
     }
 
-    function create_subscriber($email, $ip, $list_id, $name)
+    function create_subscriber($email, $ip, $list_id, $name, $tags)
     {
         // Ignore the IP address if it looks malformed
         $ip = filter_var($ip, FILTER_VALIDATE_IP) or null;
+        // Get the Tags for the subscriber. Return Empty array, if no tags. 
+        $tags = empty($tags) ? array() : explode(',', $tags);
+        $tags = array_map('trim', $tags);
+        $tags = json_encode($tags);
         $admin_options = get_option($this->adminOptionsName);
         try {
             $aweber = $this->_get_aweber_api($admin_options['consumer_key'], $admin_options['consumer_secret']);
@@ -250,16 +311,23 @@ class AWeberWebformPlugin {
             $subs = $account->loadFromUrl('/accounts/' . $account->id . '/lists/' . $list_id . '/subscribers');
             return $subs->create(array(
                                     'email' => $email,
+                                    'tags'  => $tags,
                                     'ip_address' => $ip,
                                     'name' => $name,
                                     'ad_tracking' => 'Wordpress',
                                 ));
         }
-        catch (Exception $exc) {
+        catch (AWeberAPIException $exc) {
             #List ID was not in this account
             if ($exc->type === 'NotFoundError') {
                 $options = get_option($this->widgetOptionsName);
                 $options['list_id_create_subscriber'] = null;
+                if ($list_id == $options['aweber_register_subscriber_listid']) {
+                    $options['aweber_register_subscriber_listid'] = null;
+                }
+                if ($list_id == $options['aweber_comment_subscriber_listid']) {
+                    $options['aweber_comment_subscriber_listid'] = null;
+                }
                 update_option($this->widgetOptionsName, $options);
             }
             #Authorization is invalid
@@ -305,7 +373,9 @@ class AWeberWebformPlugin {
         $name = $comment->comment_author;
         $ip = $comment->comment_author_IP;
 
-        $sub = $this->create_subscriber($email, $ip, $options['list_id_create_subscriber'], $name);
+        $sub = $this->create_subscriber($email, $ip, 
+            $options['aweber_comment_subscriber_listid'], $name, 
+            $options['aweber_comment_subscriber_tags']);
     }
 
     function grab_email_from_comment($comment_id, $comment = null)
@@ -353,8 +423,10 @@ class AWeberWebformPlugin {
             $email = $_POST['user_email'];
             $username = $_POST['user_login'];
             $ip = $this->get_request_ip();
-            $options = get_option($this->widgetOptionsName);
-            $sub = $this->create_subscriber($email, $ip, $options['list_id_create_subscriber'], $username);
+            $options = get_option($this->widgetOptionsName); 
+            $sub = $this->create_subscriber($email, $ip, 
+                $options['aweber_register_subscriber_listid'], $username, 
+                $options['aweber_register_subscriber_tags']);
         }
     }
 
@@ -451,7 +523,10 @@ class AWeberWebformPlugin {
             'list_id_create_subscriber' => null,
             'create_subscriber_comment_checkbox' => 'ON',
             'create_subscriber_registration_checkbox' => 'ON',
-            'create_subscriber_signup_text' => "Sign up to our newsletter!",
+            'aweber_comment_subscriber_text' => "Sign up to our newsletter!",
+            'aweber_register_subscriber_text' => "Sign up to our newsletter!",
+            'aweber_register_subscriber_listid' => null,
+            'aweber_comment_subscriber_listid'  => null,
             'aweber_add_analytics_checkbox' => 'OFF',
             'aweber_analytics_src'  => null,
             'create_sub_comment_ids' => array(),
@@ -516,6 +591,7 @@ class AWeberWebformPlugin {
                             'displays'      => $webform->total_displays,
                             'submissions'   => $webform->total_submissions,
                             'conversion_rate' => $con_perc,
+                            'shortcode' => '[aweber listid="'.$list_id.'" formid="'.explode('/', $webform->url)[6].'" formtype="webform"]',
                             'widget_sidebar_name' => ($active_webform_id == explode('/', $webform->url)[6] ? $getWidgetSidebarName : '-'),
                         ));
                     }
@@ -559,6 +635,7 @@ class AWeberWebformPlugin {
                             'test_name' => $webform->name,
                             'size'      => $components->total_size,
                             'widget_sidebar_name' => ($active_webform_id == explode('/', $webform->url)[6] ? $getWidgetSidebarName : '-'),
+                            'shortcode' => '[aweber listid="'.$list_id.'" formid="'.explode('/', $webform->url)[6].'" formtype="split_tests"]',
                             'webform_split_tests'  => $test_webforms
                         ));
                     }
@@ -686,6 +763,51 @@ class AWeberWebformPlugin {
         return new AWeberAPI($consumer_key, $consumer_secret);
     }
 
+    function getFormSnippet($account, $options) {
+        $this_form = $account->loadFromUrl($options['webform']);
+        $attrs = $this_form->attrs();
+        if (isset($attrs['components'])) {
+            $components = $account->loadFromUrl($this_form->components_collection_link);
+            $componentIds = array();
+            $options['form_snippet'] = '';
+            foreach ($components as $component) {
+                $component_form = $account->loadFromUrl($component->web_form_link);
+                $componentIds[] = $component_form->id;
+                $options['form_snippet'] .= '<div class="AW-Form-'.$component_form->id.'" style="display: none;"></div>';
+            };
+            $options['form_snippet'] .= '
+                <script type="text/javascript">(function(d,s,id) {
+                    var js;
+                    var fjs = d.getElementsByTagName(s)[0];
+                    var cids = [' . implode(',', $componentIds) .'];
+                    var mos = [];
+                    cids.forEach(function(cid) {
+                        mo = new MutationObserver(function(m) {
+                            m[0].target.style = "";
+                            mos.forEach(function(omo) { omo.disconnect(); });
+                        });
+                        mo.observe(d.getElementsByClassName("AW-Form-"+cid)[0], {childList: true});
+                        mos.push(mo);
+                    });
+                    if (d.getElementById(id)) return; js = d.createElement(s);
+                    js.id = id; js.src = "'.$this->_getWebformJsUrl($this_form).'";
+                    fjs.parentNode.insertBefore(js, fjs);
+                    }(document, "script", "aweber-wjs-'.(string)rand().'"));
+                </script>';
+        } else {
+            $options['form_snippet'] = '<div class="AW-Form-' . $this_form->id . '"></div>
+                <script type="text/javascript">(function(d,s,id) {
+                    var js;
+                    var fjs = d.getElementsByTagName(s)[0];
+                    if (d.getElementById(id)) return; js = d.createElement(s);
+                    js.id = id; js.src = "' . $this->_getWebformJsUrl($this_form) . '";
+                    fjs.parentNode.insertBefore(js, fjs);
+                    }(document, "script", "aweber-wjs-' . (string)rand() . '"));
+                </script>';
+        }
+        return $options;
+    }
+
     function updateWebFormSnippet($options) {
         if (!empty($options['webform'])) {
             $admin_options = get_option($this->adminOptionsName);
@@ -696,47 +818,7 @@ class AWeberWebformPlugin {
                 $account = null;
             }
             if ($account) {
-                $this_form = $account->loadFromUrl($options['webform']);
-                $attrs = $this_form->attrs();
-                if (isset($attrs['components'])) {
-                    $components = $account->loadFromUrl($this_form->components_collection_link);
-                    $componentIds = array();
-                    $options['form_snippet'] = '';
-                    foreach ($components as $component) {
-                        $component_form = $account->loadFromUrl($component->web_form_link);
-                        $componentIds[] = $component_form->id;
-                        $options['form_snippet'] .= '<div class="AW-Form-'.$component_form->id.'" style="display: none;"></div>';
-                    };
-                    $options['form_snippet'] .= '
-                        <script type="text/javascript">(function(d,s,id) {
-                            var js;
-                            var fjs = d.getElementsByTagName(s)[0];
-                            var cids = [' . implode(',', $componentIds) .'];
-                            var mos = [];
-                            cids.forEach(function(cid) {
-                                mo = new MutationObserver(function(m) {
-                                    m[0].target.style = "";
-                                    mos.forEach(function(omo) { omo.disconnect(); });
-                                });
-                                mo.observe(d.getElementsByClassName("AW-Form-"+cid)[0], {childList: true});
-                                mos.push(mo);
-                            });
-                            if (d.getElementById(id)) return; js = d.createElement(s);
-                            js.id = id; js.src = "'.$this->_getWebformJsUrl($this_form).'";
-                            fjs.parentNode.insertBefore(js, fjs);
-                            }(document, "script", "aweber-wjs-'.(string)rand().'"));
-                        </script>';
-                } else {
-                    $options['form_snippet'] = '<div class="AW-Form-' . $this_form->id . '"></div>
-                        <script type="text/javascript">(function(d,s,id) {
-                            var js;
-                            var fjs = d.getElementsByTagName(s)[0];
-                            if (d.getElementById(id)) return; js = d.createElement(s);
-                            js.id = id; js.src = "' . $this->_getWebformJsUrl($this_form) . '";
-                            fjs.parentNode.insertBefore(js, fjs);
-                            }(document, "script", "aweber-wjs-' . (string)rand() . '"));
-                        </script>';
-                }
+                $options = $this->getFormSnippet($account, $options);
             }
         } else {
             $options['form_snippet'] = '';
@@ -809,6 +891,52 @@ class AWeberWebformPlugin {
         }
         echo json_encode($response);
         $this->_end_response();
+    }
+
+    function aweberShortcodeHandler($attr) {
+        if (empty($attr['formid'])) {
+            return "Form Id not found. Please copy paste the correct shortcode text.";
+        }
+        if (empty($attr['listid'])) {
+            return "List Id not found. Please copy paste the correct shortcode text.";
+        }
+        if (empty($attr['formtype']) || ($attr['formtype'] != 'webform' && $attr['formtype'] != 'split_tests')) {
+            return "Form Type not found. Please copy paste the correct shortcode text.";
+        }
+
+        $option_name = $attr['listid'] . '-' . $attr['formid'];
+        $options = get_option($option_name);
+        if (empty($options['form_snippet'])) {
+            $admin_options = get_option($this->adminOptionsName);
+            try {
+                $aweber = $this->_get_aweber_api($admin_options['consumer_key'], $admin_options['consumer_secret']);
+                $account = $aweber->getAccount($admin_options['access_key'], $admin_options['access_secret']);
+            } catch (AWeberException $e) {
+                $account = null;
+            }
+            if (!$account) {
+                return $this->messages['auth_error'];
+            }
+
+            $webform = '/accounts/' . $account->id . '/lists/' . $attr['listid'] . '/web_forms/' . $attr['formid'];
+            if ($attr['formtype'] == 'split_tests') {
+                $webform = '/accounts/' . $account->id . '/lists/' . $attr['listid'] . '/web_form_split_tests/' . $attr['formid'];
+            }
+            
+            $options = array(
+                'list'      => $attr['listid'],
+                'webform'   => $webform,
+                'form_snippet'  => ''
+            );
+
+            try{
+                $options = $this->getFormSnippet($account, $options);
+            } catch (AWeberAPIException $e) {
+                return "AWeber Exception Occured: " . $e->type;
+            }
+            update_option($option_name, $options);
+        }
+        return $options['form_snippet'];
     }
 
     /**
