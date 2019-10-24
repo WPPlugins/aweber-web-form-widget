@@ -1,3 +1,7 @@
+<?php
+    use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
+?>
+
 <style type="text/css">
 	.fleft {
 		float: left;
@@ -80,16 +84,32 @@
 		try {
             $aweber = $this->_get_aweber_api($pluginAdminOptions['consumer_key'], $pluginAdminOptions['consumer_secret']);
             $account = $aweber->getAccount($pluginAdminOptions['access_key'], $pluginAdminOptions['access_secret']);
-        } catch (AWeberException $e) {
-        	$error_ = get_class($e);
+        } catch (AWeberWebformPluginAlias\AWeberException $exc) {
+			$error_ = get_class($exc);
+			$error_code  = $exc->status;
+            $description = $exc->getMessage();
+            if (stripos($description, 'labs.aweber.com') !== false) {
+				$description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+            }
+			$account = null;
+        } catch (AWeberWebformPluginAlias\AWeberAPIException $exc){
+        	$description = $exc->getMessage();
+        	$error_code  = $exc->status;
+            if (stripos($description, 'labs.aweber.com') !== false) {
+				$description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+            }
             $account = null;
+        }catch (AWeberWebformPluginAlias\AWeberOAuthDataMissing $exc){
+			$account = null;
         }
+
       	if (!$account):
-            if($error_ != 'AWeberOAuthException' && $error_ != 'AWeberOAuthDataMissing') {
-                echo $this->messages['temp_error'];
+            if($error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthException' && $error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthDataMissing') {
+                $this->displayCustomErrorMessages($error_code, $description);
             } else {
-                $this->deauthorize();
-                echo $this->messages['auth_failed'];
+            	$error = True;
+	            $this->displayCustomErrorMessages($error_code, $description);
+				$this->deauthorize();
             }
         else: ?>
 			<div class="wrap">
@@ -110,9 +130,7 @@
 					<select class="widefat <?php echo $this->widgetOptionsName; ?>-list" data-type="sigup-form" name="<?php echo $this->widgetOptionsName; ?>[list]" id="<?php echo $this->widgetOptionsName; ?>-list">
 						<option value="FALSE">Select A List</option>
 						<?php foreach ($account->lists as $list): ?>
-							<?php if(in_array($list->id, $webform_list_ids)): ?>
-								<option <?php echo $options['selected_signup_form_list_id'] == $list->id ? 'selected' : '' ?> value="<?php echo $list->id; ?>"><?php echo $list->name; ?></option>
-							<?php endif; ?>
+							<option <?php echo $options['selected_signup_form_list_id'] == $list->id ? 'selected' : '' ?> value="<?php echo $list->id; ?>"><?php echo $list->name; ?></option>
 				        <?php endforeach; ?>
 					</select>
 					<a href="https://www.aweber.com/users/web_forms/edit/" target="_blank" class="btn btn-success">Create</a>
@@ -158,9 +176,7 @@
 					<select class="widefat <?php echo $this->widgetOptionsName; ?>-list" data-type="split-test" name="<?php echo $this->widgetOptionsName; ?>[list]" id="<?php echo $this->widgetOptionsName; ?>-list">
 						<option value="FALSE">Select A List</option>
 						<?php foreach ($account->lists as $list): ?>
-							<?php if(in_array($list->id, $split_webform_list_ids)): ?>
-								<option <?php echo $options['selected_split_test_form_list_id'] == $list->id ? 'selected' : '' ?> value="<?php echo $list->id; ?>"><?php echo $list->name; ?></option>
-							<?php endif; ?>
+							<option <?php echo $options['selected_split_test_form_list_id'] == $list->id ? 'selected' : '' ?> value="<?php echo $list->id; ?>"><?php echo $list->name; ?></option>
 				        <?php endforeach; ?>
 					</select>
 					<a href="https://www.aweber.com/users/web_form_splits/create/" target="_blank" class="btn btn-success">Create</a>
@@ -216,7 +232,7 @@
 					// since 2.8 ajaxurl is always defined in the admin header and points to admin-ajax.php
 					jQuery.getJSON(ajaxurl, data, function(response){
 						if (response.status == 'error') {
-							jQuery(selector).find('tbody').html(response.message);
+							jQuery(selector).find('tbody').html('<tr><td colspan="10">' + response.message + '</td></tr>');
 							return;
 						}
 

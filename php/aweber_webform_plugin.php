@@ -590,7 +590,7 @@ class AWeberWebformPlugin {
                             'type'  => $webform->type,
                             'displays'      => $webform->total_displays,
                             'submissions'   => $webform->total_submissions,
-                            'conversion_rate' => $con_perc,
+                            'conversion_rate' => $con_perc.'%',
                             'shortcode' => '[aweber listid="'.$list_id.'" formid="'.explode('/', $webform->url)[6].'" formtype="webform"]',
                             'widget_sidebar_name' => ($active_webform_id == explode('/', $webform->url)[6] ? $getWidgetSidebarName : '-'),
                         ));
@@ -626,9 +626,9 @@ class AWeberWebformPlugin {
                                 'probability'   => $component->weight,
                                 'displays'      => $component->total_displays,
                                 'subscribers'   => $component->total_submissions, 
-                                's_d'           => $s_d,
+                                's_d'           => $s_d.'%',
                                 'unique_displays' => $component->total_unique_displays,
-                                's_ud'          => $s_ud
+                                's_ud'          => $s_ud.'%'
                             ));
                         }
                         array_push($list_web_forms, array(

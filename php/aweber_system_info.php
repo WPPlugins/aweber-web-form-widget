@@ -1,4 +1,6 @@
-<?php global $wp_version; ?>
+<?php global $wp_version; 
+	use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
+?>
 
 <style type="text/css">
 	.btn {
@@ -32,13 +34,35 @@
 		try {
             $aweber = $this->_get_aweber_api($pluginAdminOptions['consumer_key'], $pluginAdminOptions['consumer_secret']);
             $account = $aweber->getAccount($pluginAdminOptions['access_key'], $pluginAdminOptions['access_secret']);
-        } catch (AWeberException $e) {
-        	$error_ = get_class($e);
+
+            $account_id = $account->id;
+        } catch (AWeberWebformPluginAlias\AWeberException $e) {
+			$error_ = get_class($e);
+			$error_code  = $e->status;
+            $description = $e->getMessage();
+            if (stripos($description, 'labs.aweber.com') !== false) {
+				$description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+            }
+			$account = null;
+        }catch (AWeberWebformPluginAlias\AWeberAPIException $e){
+        	$description = $e->getMessage();
+        	$error_code  = $e->status;
+            if (stripos($description, 'labs.aweber.com') !== false) {
+				$description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+            }
             $account = null;
+        }catch (AWeberWebformPluginAlias\AWeberOAuthDataMissing $e){
+			$account = null;
         }
-        if ($account) {
-        	$account_id = $account->id;
-        }
+        if (!$account){
+	        if($error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthException' && $error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthDataMissing') {
+	            $this->displayCustomErrorMessages($error_code, $description);
+	        } else {
+	            $error = True;
+	            $this->displayCustomErrorMessages($error_code, $description);
+	            $this->deauthorize();
+	        }
+	    }
     endif;
 
     $plugin_path = join(DIRECTORY_SEPARATOR, array(dirname(__FILE__), '..', 'aweber.php'));

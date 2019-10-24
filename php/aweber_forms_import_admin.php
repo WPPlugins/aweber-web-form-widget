@@ -112,17 +112,32 @@
                         $account = $aweber->getAccount($access_key, $access_secret);
                     } catch (AWeberWebformPluginAlias\AWeberException $e) {
                         $error_ = get_class($e);
+                        $error_code  = $e->status;
+                        $description = $e->getMessage();
+                        if (stripos($description, 'labs.aweber.com') !== false) {
+                            $description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+                        }
+                        $account = null;
+                    } catch (AWeberWebformPluginAlias\AWeberAPIException $e){
+                        $description = $e->getMessage();
+                        $error_code  = $e->status;
+                        if (stripos($description, 'labs.aweber.com') !== false) {
+                            $description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+                        }
+                        $account = null;
+                    } catch (AWeberWebformPluginAlias\AWeberOAuthDataMissing $e){
                         $account = null;
                     }
+
                     if (!$account) {
                         $pluginAdminOptions = get_option($this->adminOptionsName);
                         $options = get_option($this->widgetOptionsName);
-                        if($error_ != 'AWeberOAuthException' && $error_ != 'AWeberOAuthDataMissing') {
-                            echo $this->messages['temp_error'];
-                            $temp_error = True;
+                        if($error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthException' && $error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthDataMissing') {
+                                $this->displayCustomErrorMessages($error_code, $description);
                         } else {
+                            $error = True;
+                            $this->displayCustomErrorMessages($error_code, $description);
                             $this->deauthorize();
-                            echo $this->messages['auth_failed'];
                         }
                     }
                     else {
