@@ -371,9 +371,8 @@ class AWeberWebformPlugin {
 
         $email = $comment->comment_author_email;
         $name = $comment->comment_author;
-        $ip = $comment->comment_author_IP;
 
-        $sub = $this->create_subscriber($email, $ip, 
+        $sub = $this->create_subscriber($email, null, 
             $options['aweber_comment_subscriber_listid'], $name, 
             $options['aweber_comment_subscriber_tags']);
     }
