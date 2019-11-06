@@ -31,6 +31,7 @@
 	$account_id = null;
 	
 	if ($pluginAdminOptions['access_key']):
+		$error_code = '';
 		try {
             $aweber = $this->_get_aweber_api($pluginAdminOptions['consumer_key'], $pluginAdminOptions['consumer_secret']);
             $account = $aweber->getAccount($pluginAdminOptions['access_key'], $pluginAdminOptions['access_secret']);
@@ -44,18 +45,22 @@
 				$description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
             }
 			$account = null;
-        }catch (AWeberWebformPluginAlias\AWeberAPIException $e){
+        } catch (AWeberWebformPluginAlias\AWeberAPIException $e){
         	$description = $e->getMessage();
         	$error_code  = $e->status;
             if (stripos($description, 'labs.aweber.com') !== false) {
 				$description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
             }
             $account = null;
-        }catch (AWeberWebformPluginAlias\AWeberOAuthDataMissing $e){
+        } catch (AWeberWebformPluginAlias\AWeberOAuthDataMissing $e){
 			$account = null;
+        } catch (\Exception $exc) {
+            $description = $exc->getMessage();
+            $account = null;
         }
+
         if (!$account){
-	        if($error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthException' && $error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthDataMissing') {
+	        if($error_ != null && $error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthException' && $error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthDataMissing') {
 	            $this->displayCustomErrorMessages($error_code, $description);
 	        } else {
 	            $error = True;

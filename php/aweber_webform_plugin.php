@@ -488,6 +488,10 @@ class AWeberWebformPlugin {
         require_once(dirname(__FILE__) . '/aweber_system_info.php');
     }
 
+    function showConnectionPage() {
+        require_once(dirname(__FILE__) . '/aweber_connection.php');
+    }
+
     /**
         * Auto load the AWeber Analytics script.
         *
@@ -540,6 +544,83 @@ class AWeberWebformPlugin {
         return $pluginWidgetOptions;
     }
 
+    /**
+        * Fetch AWeber Shortcodes
+        *
+        * Retrives the AWeber shortcodes from the result passed and pushes into the Shortcode array.
+        * @return Void
+        */
+    private function fetchShortCodesFromContent($results, &$shortcodes) {
+        foreach($results as $result) {
+            preg_match_all( '/\[aweber(.*?)\]/', (isset($result->post_content) ? $result->post_content : $result->option_value), $matches);
+            foreach ($matches[1] as $list) {
+                $attributes = shortcode_parse_atts($list);
+                
+                if (!empty($attributes['formid'])) {
+                    $widget_title = $post_title = $page_title = '';
+                    if (isset($result->option_value)) {
+                        $widget_name = explode('_', $result->option_name)[1];
+                        $widget_title  = isset($widget_name) ? ('<br/> <b>Shortcode Widget: </b>' . $this->getWidgetSidebarName($widget_name)) : '';
+                    } else if (isset($result->post_title)) {
+                        if ($result->post_type == 'post') {
+                            $post_title = $result->post_title . ' - <a target="_blank" href="' . get_permalink($result->ID) . '">View Post</a>';
+                        } else if ($result->post_type == 'page') {
+                            $page_title = $result->post_title . ' - <a target="_blank" href="' . get_permalink($result->ID) . '">View Page</a>';
+                        }
+                    }
+
+                    if (array_key_exists($attributes['formid'], $shortcodes)) {
+                        if ($post_title != ''){
+                            $shortcodes[$attributes['formid']]['post_title'] .= ', ' . $post_title;
+                        } else if ($page_title != '') {
+                            $shortcodes[$attributes['formid']]['page_title'] .= ', ' . $page_title;
+                        }
+                        $shortcodes[$attributes['formid']]['widget_title'] .= $widget_title;
+                    } else {
+                        $shortcodes[$attributes['formid']] = array(
+                            'post_title'  => $post_title != '' ? '<b>Post: </b>' . $post_title : '',
+                            'page_title'  => $page_title != '' ? '<b>Page: </b>' . $page_title : '',
+                            'widget_title'=> $widget_title,
+                            'webform_id'  => $attributes['formid'],
+                            'list_id'     => preg_replace('/\D/', '', $attrs[0])
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+        * Fetch Shortcodes from sites
+        *
+        * Retrives the AWeber shortcodes from the wp_posts and wp_options table.
+        * @return array
+        */
+    public function getShortCodeFromSite() {
+        $shortcodes = array();
+
+        global $wpdb;
+        $args = array(
+            'post_status'   => 'publish',
+            'numberposts'   => 100,
+            's'             => '[aweber ',
+            'offset'        => 0
+        );
+
+        do {
+            $result = get_posts($args);
+            $this->fetchShortCodesFromContent($result, $shortcodes);
+            $args['offset'] += count($result);
+        } while (count($result) >= $args['numberposts']);
+
+        $query = "SELECT option_name, option_value, option_value as content 
+            FROM " . $wpdb->prefix . "options 
+            WHERE option_value LIKE '%[aweber %' AND option_name LIKE 'widget_%'";
+        
+        $this->fetchShortCodesFromContent($wpdb->get_results($query), $shortcodes);
+        return $shortcodes;
+    }
+
     function getSignupWebformsList() {
         $list_id = $_GET['list_id'];
         $type    = $_GET['type'];
@@ -571,7 +652,9 @@ class AWeberWebformPlugin {
                 $this->_end_response();
             }
 
-            $getWidgetSidebarName = $this->getWidgetSidebarName();
+            $shortcodes = $this->getShortCodeFromSite();
+            $getWidgetSidebarName = $this->getWidgetSidebarName($this->widgetOptionsName);
+
             $list_web_forms = array();
 
             $active_webform_id = explode('/', $options['webform'])[6];
@@ -583,6 +666,19 @@ class AWeberWebformPlugin {
                             $tag_lists = implode(", ", iterator_to_array($tag_lists));
                         }
                         $con_perc = number_format((float)$webform->conversion_percentage, 2, '.', '');
+
+                        $current_webform_id = explode('/', $webform->url)[6];
+                        $widget_sidebar_name = '-';
+                        if ($active_webform_id == $current_webform_id) {
+                            $widget_sidebar_name = "<b>Widget:</b> " . $getWidgetSidebarName;
+                        }
+                        if (array_key_exists($current_webform_id, $shortcodes)) {
+                            $widget_sidebar_name = ($widget_sidebar_name == '-') ? '' : $widget_sidebar_name . '<br />';
+                            $widget_sidebar_name .= $shortcodes[$current_webform_id]['post_title'];
+                            $widget_sidebar_name .= $shortcodes[$current_webform_id]['page_title'];
+                            $widget_sidebar_name .= $shortcodes[$current_webform_id]['widget_title'];
+                        }
+
                         array_push($list_web_forms, array(
                             'name'  => $webform->name,
                             'tags'  => $tag_lists,
@@ -590,8 +686,8 @@ class AWeberWebformPlugin {
                             'displays'      => $webform->total_displays,
                             'submissions'   => $webform->total_submissions,
                             'conversion_rate' => $con_perc.'%',
-                            'shortcode' => '[aweber listid="'.$list_id.'" formid="'.explode('/', $webform->url)[6].'" formtype="webform"]',
-                            'widget_sidebar_name' => ($active_webform_id == explode('/', $webform->url)[6] ? $getWidgetSidebarName : '-'),
+                            'shortcode' => '[aweber listid="'.$list_id.'" formid="'.$current_webform_id.'" formtype="webform"]',
+                            'widget_sidebar_name' => $widget_sidebar_name,
                         ));
                     }
                 }
@@ -602,6 +698,19 @@ class AWeberWebformPlugin {
                     if (explode('/', $webform->url)[4] == $list_id) {
                         $components = $account->loadFromUrl($webform->data['components_collection_link']);
                         $test_webforms = array();
+
+                        $current_webform_id = explode('/', $webform->url)[6];
+                        $widget_sidebar_name = '-';
+                        if ($active_webform_id == $current_webform_id) {
+                            $widget_sidebar_name = "<b>Widget:</b> " . $getWidgetSidebarName;
+                        }
+                        if (array_key_exists($current_webform_id, $shortcodes)) {
+                            $widget_sidebar_name = $widget_sidebar_name == '-' ? '' : $widget_sidebar_name . '<br />';
+                            $widget_sidebar_name .= $shortcodes[$current_webform_id]['post_title'];
+                            $widget_sidebar_name .= $shortcodes[$current_webform_id]['page_title'];
+                            $widget_sidebar_name .= $shortcodes[$current_webform_id]['widget_title'];
+                        }
+
                         foreach ($components as $component) {
                             $tag_lists = $component->tags;
                             if(!empty($tag_lists)){
@@ -633,8 +742,8 @@ class AWeberWebformPlugin {
                         array_push($list_web_forms, array(
                             'test_name' => $webform->name,
                             'size'      => $components->total_size,
-                            'widget_sidebar_name' => ($active_webform_id == explode('/', $webform->url)[6] ? $getWidgetSidebarName : '-'),
-                            'shortcode' => '[aweber listid="'.$list_id.'" formid="'.explode('/', $webform->url)[6].'" formtype="split_tests"]',
+                            'widget_sidebar_name' => $widget_sidebar_name,
+                            'shortcode' => '[aweber listid="'.$list_id.'" formid="'.$current_webform_id.'" formtype="split_tests"]',
                             'webform_split_tests'  => $test_webforms
                         ));
                     }
@@ -656,15 +765,85 @@ class AWeberWebformPlugin {
         $this->_end_response();
     }
 
-    private function getWidgetSidebarName() {
+    function getAWeberWebformShortCodes(){
+        $pluginAdminOptions = get_option($this->adminOptionsName);
+        $options = get_option($this->widgetOptionsName);
+    
+        if ($pluginAdminOptions['access_key']):
+            try {
+                $aweber = $this->_get_aweber_api($pluginAdminOptions['consumer_key'], $pluginAdminOptions['consumer_secret']);
+                $account = $aweber->getAccount($pluginAdminOptions['access_key'], $pluginAdminOptions['access_secret']);
+            } catch (AWeberException $e) {
+                $error_ = get_class($e);
+                $account = null;
+            }
+            if (!$account) {
+                if($error_ != 'AWeberOAuthException' && $error_ != 'AWeberOAuthDataMissing') {
+                    $message = $this->messages['temp_error'];
+                } else {
+                    $this->deauthorize();
+                    $message = $this->messages['auth_failed'];
+                }
+                echo json_encode(array('status' => 'error', 'message' => $message));
+                $this->_end_response();
+            }
+
+            $lists = array();
+            $account_list = $account->lists;
+            foreach ($account_list as $list) {
+                $lists[$list->id] = $list->name;
+            }
+
+            $list_of_shortcodes = array();
+            foreach ($account->getWebForms() as $webform) {
+                $list_id = explode('/', $webform->url)[4];
+                if (array_key_exists($list_id, $lists)) {
+                    array_push($list_of_shortcodes, array(
+                        'text'      => $webform->name,
+                        'list_id'   => $list_id,
+                        'list_name' => $lists[$list_id],
+                        'value' => $list_id . '-' . explode('/', $webform->url)[6] . '-webform'
+                    ));
+                }
+            }
+            foreach ($account->getWebFormSplitTests() as $webform) {
+                $list_id = explode('/', $webform->url)[4];
+                if (array_key_exists($list_id, $lists)) {
+                    array_push($list_of_shortcodes, array(
+                        'text'      => $webform->name,
+                        'list_id'   => $list_id,
+                        'list_name' => $lists[$list_id],
+                        'value' => $list_id . '-' . explode('/', $webform->url)[6] . '-split_tests'
+                    ));
+                }
+            }
+            
+            if (empty($list_of_shortcodes)):
+                $response = array('status' => 'error', 'message' => 'No short codes found for the selected list.');
+            else:
+                usort($list_of_shortcodes, function($a, $b){
+                    return $b['list_id'] - $a['list_id'];
+                });
+
+                $response = array('status' => 'success', 'short_codes' => $list_of_shortcodes);
+            endif;
+        else:
+            $response = array('status' => 'error', 'message' =>  'Please reconnect your AWeber account.');
+        endif;
+
+        echo json_encode($response);
+        $this->_end_response();
+    }
+
+    private function getWidgetSidebarName($widget_name) {
         $widget_sidebar_name = '-';
         foreach (wp_get_sidebars_widgets() as $key => $value) {
-            if (!empty($value) && in_array(strtolower($this->widgetOptionsName), $value)) {
+            if (!empty($value) && (in_array(strtolower($widget_name), $value) or stripos($value, $widget_name) !== false)) {
                 global $wp_registered_sidebars;
 
                 foreach ($wp_registered_sidebars as $sidebars) {
                     if (!empty($sidebars['id']) && $sidebars['id'] == $key) {
-                        $widget_sidebar_name = "Widget: " . $sidebars['name'];
+                        $widget_sidebar_name = $sidebars['name'];
                         break;
                     }
                 }
