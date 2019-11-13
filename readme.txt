@@ -4,7 +4,7 @@ Donate link: http://www.aweber.com
 Tags: email, marketing, email marketing, webform, web, form, aweber, mailing list, API, newsletter
 Requires at least: 4.7
 Tested up to: 5.3
-Stable tag: 3.0.0
+Stable tag: 3.0.1
 Requires PHP: 5.6
 
 Easily grow your email list with AWeber. Embed sign up forms, and automatically add visitors to your AWeber account when they fill out a form or leave a comment on your WordPress site. Quickly track results so you know what’s working and what’s not.
