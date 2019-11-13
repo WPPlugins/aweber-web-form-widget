@@ -28,25 +28,25 @@
 						return false;
 					}
 
-					var optgrp_html = '<select style="width:100%" id="aweber-opt-group-select"><optgroup label="'+response.short_codes[0].list_name+'">';
+					var optgrp_html = '<select style="width:100%;border:1px solid #ccc;" id="aweber-opt-group-select"><optgroup label="'+ escape_html_char(response.short_codes[0].list_name) +'">';
 					var current_list_id = response.short_codes[0].list_id;
 					jQuery.each(response.short_codes, function(key,value){
 						if (current_list_id != value.list_id) {
 							optgrp_html += "</optgroup>";
-							optgrp_html += "<optgroup label='" + value.list_name + "'>";
+							optgrp_html += "<optgroup label='" + escape_html_char(value.list_name) + "'>";
 						}
-						optgrp_html += "<option value='"+ value.value +"'>"+value.text+"</option>";
+						optgrp_html += "<option value='"+ escape_html_char(value.value) +"'>"+ escape_html_char(value.text) +"</option>";
 						current_list_id = value.list_id;
 					});
 					optgrp_html += '</select>';
 
 					editor.windowManager.open({
-	                    title: 'Add an AWeber Form',
+	                    title: 'Add an AWeber Sign Up Form',
 						body: [{
 								type   : 'container',
 								id	   : 'aweber-short-codes',
 								html   : optgrp_html,
-								minWidth: Math.min(window.innerWidth, 400)
+								minWidth: Math.min(window.innerWidth, 450)
 				        	}
 				        ],
 				        onClose: function() {
@@ -80,6 +80,17 @@
 			}
 		});
 	});
+
+	function escape_html_char(str) {
+		var mapObj = {
+			"'"	: "&apos;",
+			'&'	: "&amp;",
+			'"' : "&quot;"
+		};
+		return str.replace(/'|"|&/gi, function(matched){
+			return mapObj[matched];
+		});
+	}
 
 	jQuery(document).on('change', '#aweber-opt-group-select', function(){
 		selected_shortcode = jQuery(this.options[this.selectedIndex]).val();

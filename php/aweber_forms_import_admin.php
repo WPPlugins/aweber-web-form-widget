@@ -1,76 +1,12 @@
 <?php
     use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
 ?>
-
-<style type="text/css">
-    .list-inline {
-        padding-left: 0;
-        list-style: none;
-        margin-left: -5px;
-        border-bottom: 1px solid #ddd;
-        padding-bottom: 3px;
-        margin-top: 40px;
-    }
-    .list-inline li{
-        display: inline-block;
-        padding-right: 5px;
-        padding-left: 5px;
-    }
-    .list-inline li a {
-        color: #555;
-        cursor: pointer;
-        background-color: #d4d1d1;
-        border: 1px solid #ddd;
-        padding: 10px 15px;
-        border-radius: 5px 5px 0px 0px;
-        text-decoration: none;
-    }
-    .list-inline .active a {
-        border-bottom-color: transparent;
-        background-color: #f1f1f1;
-    }
-    .tab-content .tab-pane{
-        display: none;
-    }
-    .tab-content .active {
-        display: block;
-    }
-    .disabled-tabs {
-        pointer-events: none;
-    }
-    .header-bar{
-        padding-bottom: 10px;
-        margin: 40px 0 20px;
-        border-bottom: 1px solid #ddd;
-    }
-    .aweber-error-message {
-        color:#e01414;
-        display: block;
-        font-size: 12px;
-    }
-    .alert {
-        padding: 15px;
-        margin-bottom: 20px;
-        border: 1px solid transparent;
-        border-radius: 4px;
-    }
-    .alert-danger {
-        color: #a94442;
-        background-color: #f2dede;
-        border-color: #ebccd1;
-    }
-    .alert-success {
-        color: #3c763d;
-        background-color: #dff0d8;
-        border-color: #d6e9c6;
-    }
-</style>
-
-<div class="wrap">
-    <h2>Settings</h2>
-    <form name="aweber_forms_import_form" method="post" action="options.php">
+    
+<div class="aweber-wrapper">
+    <form name="aweber_forms_import_form" class="aweber-advance-option-form" method="post" action="options.php">
         <?php wp_nonce_field('update-options'); ?>
         <input type="hidden" name="aweber_forms_import_hidden" value="Y">
+
         <?php
             settings_fields('AWeberWebformOauth');
 
@@ -80,9 +16,10 @@
             $oauth_removed = get_option('aweber_webform_oauth_removed');
             $oauth_id = get_option('aweber_webform_oauth_id');
 
-            $authorize_success = $show_advance_tab = $changes_saved = False;
+            $authorize_success = $changes_saved = False;
             $button_value = 'Connect';
-            $temp_error = $error = $incorrect_oauth_id = null;
+            $error = $incorrect_oauth_id = null;
+            $list = $account_id = null;
 
             // Check to see if they removed the connection
             $authorization_removed = False;
@@ -94,8 +31,7 @@
                 $this->deauthorize();
                 $pluginAdminOptions = get_option($this->adminOptionsName);
                 $options = get_option($this->widgetOptionsName);
-                echo '<div id="message" class="updated"><p>You have successfully disconnected this plugin from your AWeber account.</p></div>';
-                $error = $temp_error = null;
+                $error = null;
             } else if ($oauth_id and !$pluginAdminOptions['access_secret']) {
                 // Then they just saved a key and didn't remove anything
                 // Check it's validity then save it for later use
@@ -192,6 +128,9 @@
                 try {
                     $aweber = $this->_get_aweber_api($consumer_key, $consumer_secret);
                     $account = $aweber->getAccount($access_key, $access_secret);
+                    
+                    $lists = $account->lists;
+                    $account_id = $account->id;
                 } catch (AWeberWebformPluginAlias\AWeberException $e) {
                     $error_ = get_class($e);
                     $error_code  = $e->status;
@@ -226,7 +165,6 @@
                     }
                 } else {
                     $authorize_success = True;
-                    $show_advance_tab = TRUE;
                     $button_value = 'Remove Connection';
 
                     /*  Update the Analytics URL in DB - If the user enables the 'Auto Add Analytics javascript' */
@@ -241,364 +179,355 @@
             }
         ?>
 
-        <?php if(!$temp_error && !$error): ?>
-            <ul class="list-inline">
-                <li class="<?php echo $show_advance_tab ? '' : 'active' ?>">
-                    <a  href="javascript:void(0)" data-toggle="#connect">Connect</a>
-                </li>
-                <li class="<?php echo $show_advance_tab ? 'active' : '' ?>">
-                    <a href="javascript:void(0)" class="<?php echo $authorize_success ? '' : 'disabled-tabs' ?>" data-toggle="#advance_opt">Advanced Options</a>
-                </li>
-            </ul>
-        <?php endif; ?>
+        <div class="aweber-body-wrapper">
+            <div class="aweber-body">
 
-        <div class="tab-content">
-            <div id="connect" class="tab-pane <?php echo $show_advance_tab ? '' : 'active' ?>">
-                <?php if ($authorize_success): ?>
-                    <!-- AWeber Authorization successful -->
-                    <h2 class="header-bar">Connected to AWeber</h2>
+                <?php if(!$error): ?>
+                    <ul class="list-inline">
+                        <li class="<?php echo $authorize_success ? '' : 'active' ?>">
+                            <a  href="javascript:void(0)" data-toggle="#connect">Connect</a>
+                        </li>
+                        <li class="<?php echo $authorize_success ? 'active' : '' ?>">
+                            <a href="javascript:void(0)" class="<?php echo $authorize_success ? '' : 'disabled-tabs' ?>" data-toggle="#advance_opt">Advanced Options</a>
+                        </li>
+                        <li>
+                            <a  href="javascript:void(0)" data-toggle="#system_info">System Info</a>
+                        </li>
+                    </ul>
+                <?php endif; ?>
 
-                    <p> 
-                        You've successfully connected to your AWeber account!
-                        <input type="submit" id="aweber-settings-button" class="button-primary" value="<?php _e($button_value) ?>" />
+                <?php if (!$authorize_success): ?>
+                    <p class="aweber-signup"> Don't have an AWeber account? 
+                        <a target="_blank" type="button" href="https://www.aweber.com/account-signup.html" class="aweber-btn aweber-btn-success">Sign Up</a>
                     </p>
-                <?php elseif($temp_error || $error): ?>
-                    <br />
-                    <br />
-                <?php else: ?>
-                    <h2 class="header-bar">Connect to AWeber</h2>
+                <?php elseif($authorize_success): ?>
+                    <p class="aweber-signup">
+                        <a class="aweber-remove-connection-link" href="javascript:void(0)">Remove Connection</a>
+                    </p>
+                <?php endif; ?>
 
-                    <table class="form-table">
-                    <tr valign="top">
-                    <th scope="row">Step 1:</th>
-                    <td><a target="_blank"
-                        href="https://auth.aweber.com/1.0/oauth/authorize_app/f49b1bcf">Click here to get your authorization code</a>.
-                    </tr>
-
-                    <tr valign="top">
-                    <th scope="row">Step 2: Paste in your authorization code:</th>
-                    <td>
-                        <?php if($incorrect_oauth_id): ?>
-                            <input type="text" name="aweber_webform_oauth_id" value="<?php echo $oauth_id ?>" />
-                            <span class="aweber-error-message">An incorrect authorization code was entered.</span>
+                <div class="tab-content">
+                    <!-- Connect Tab -->
+                    <div id="connect" class="tab-pane <?php echo $authorize_success ? '' : 'active' ?>">
+                        <?php if ($authorize_success): ?>
+                            <!-- AWeber Authorization successful -->
+                            <h1>Connected to AWeber</h1>
+                            <p> 
+                                You've successfully connected to your AWeber account!
+                            </p>
+                        <?php elseif($error): ?>
+                            <br><br>
                         <?php else: ?>
-                            <input type="text" name="aweber_webform_oauth_id" />
-                        <?php endif; ?>
-                    </td>
-                    </table>
-                    <p class="submit">
-                        <input type="hidden" name="_wp_http_referer" value="<?php echo admin_url('admin.php?page=aweber.php'); ?>" />
-                        <input type="submit" id="aweber-settings-button" name="aweber-settings-button" class="button-primary" value="<?php _e($button_value) ?>" />
-                        <?php if(wp_is_mobile()): ?>
-                            <a target="_blank" style="display:block;margin-top: 10px" href="https://www.aweber.com/account-signup.html">Don&apos;t have an account? Sign up today&#33;</a>
-                        <?php else:?>
-                            <a target="_blank" style="margin-left: 144px" href="https://www.aweber.com/account-signup.html">Don&apos;t have an account? Sign up today&#33;</a>
-                        <?php endif; ?>
-                    </p>
-                <?php endif; ?>
-            </div>
+                            <h1>Let's Get Started</h1>
+                            <?php
+                                if($authorization_removed):
+                                    $this->add_alert_message_html('positive', 'You have successfully disconnected from your AWeber account.');
+                                endif;
+                            ?>
 
-            <div id="advance_opt" class="tab-pane <?php echo $show_advance_tab ? 'active' : '' ?>">
-                <?php if ($authorize_success): ?>
-                    <!-- Custom Error Messages -->
-                    <div class="alert alert-danger no-list-selected" style="display: none;">
-                        <strong>Error!</strong> Please select any one subscriber list(s) to save the changes.
+                            <table class="form-table">
+                                <tr>
+                                    <td><label>Step 1:</label></td>
+                                    <td><a type="button" target="_blank" href="https://auth.aweber.com/1.0/oauth/authorize_app/f49b1bcf" class="aweber-btn aweber-btn-primary">Get Started</a></td>
+                                </tr>
+                                <tr>
+                                    <td><label>Step 2:</label></td>
+                                    <td>
+                                        <label>Paste in your Authorization code:</label>
+                                        <?php if($incorrect_oauth_id): ?>
+                                            <input type="text" name="aweber_webform_oauth_id" class="aweber-form-text" value="<?php echo $oauth_id ?>" />
+                                            <span class="aweber-error-message">An incorrect authorization code was entered.</span>
+                                        <?php else: ?>
+                                            <input type="text" name="aweber_webform_oauth_id" class="aweber-form-text" />
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="3" align="right">
+                                        <input type="hidden" name="_wp_http_referer" value="<?php echo admin_url('admin.php?page=aweber.php'); ?>" />
+                                        <input type="submit" id="aweber-settings-button" class="aweber-btn aweber-btn-primary" value="Finish" />
+                                    </td>
+                                </tr>
+                            </table>
+                        <?php endif; ?>
                     </div>
 
-                    <?php if($changes_saved): ?>
-                        <div class="alert alert-success list-changes-saved">
-                            <strong>Success!</strong> Changes made to your subscriber list(s) saved successfuly.
-                        </div>
-                    <?php endif; ?>
+                    <!-- Advanced Options -->
+                    <div id="advance_opt" class="tab-pane <?php echo $authorize_success ? 'active' : '' ?>">
+                        <?php if ($authorize_success): ?>
+                            <h1>Advanced Options</h1>
+                            <?php
+                                $this->add_alert_message_html('negative', 'Please select any one subscriber list(s) to save the changes.', 'aweber-hide no-list-selected');
+                                if($changes_saved):
+                                    $this->add_alert_message_html('positive', 'Changes made to your subscriber list(s) saved successfuly.', 'list-changes-saved');
+                                endif;
+                            ?>
 
-                    <!-- Sidebar Settings -->
-                    <h2 class="header-bar"> Sidebar Webform Settings </h2>
-                    <p>
-                        Go to the <a href="widgets.php">Widgets Page</a> and drag the AWeber Web Form widget into your widget area.
-                    </p>
+                            <!-- Sidebar Settings -->
+                            <div class="aweber-widget-settings">
+                                <h2> Widget Settings </h2>
+                                <p>
+                                    Go to the <a href="widgets.php">Widgets Page</a> and drag the AWeber widget into your widget area.
+                                </p>
+                            </div>
 
-                    <?php $lists = $account->lists ?>
+                            <div class="aweber-block-space"></div>
 
-                    <!-- Advanced option settings -->
-                    <h2 class="header-bar">Advanced Options</h2>
+                            <!-- Commenting & New Registrations -->
+                            <div class="aweber-advanced-options">
+                                <h2> Commenting & New Registrations </h2>
 
-                    <div class="">
-                        <div class="" style="float: left">
-                            <input type="checkbox" name="aweber_comment_checkbox" id="aweber-create-subscriber-comment-checkbox" 
-                                <?php echo ($options['create_subscriber_comment_checkbox'] == 'ON') ? 'checked="checked"' : ''; ?> value="">
-                            <label for="aweber-create-subscriber-comment-checkbox">Add Subscribers when visitors leave a comment.</label>
+                                <div class="aweber-fleft">
+                                    <input type="checkbox" name="aweber_comment_checkbox" id="aweber-create-subscriber-comment-checkbox" 
+                                    <?php echo ($options['create_subscriber_comment_checkbox'] == 'ON') ? 'checked="checked"' : ''; ?>  value="">
+                                    <label for="aweber-create-subscriber-comment-checkbox">Add Subscribers when visitors leave a comment.</label>
+                                    
+                                    <div class="aweber-block-space"></div>
 
-                            <br>
+                                    <div style="margin-left: 20px">
+                                        <label>Add Subscriber to:</label>
+                                        <?php if (!empty($lists)): ?>
+                                            <select class="aweber-form-text <?php echo $this->widgetOptionsName; ?>-comment-list">
+                                                <option value="FALSE">Select A List</option>
+                                                <?php foreach ($lists as $list): ?>
+                                                    <option value="<?php echo $list->id; ?>"
+                                                        <?php echo ($list->id == $options['aweber_comment_subscriber_listid']) ? ' selected="selected"' : ""; ?>>
+                                                        <?php echo $list->name; ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        <?php else: ?>
+                                            <p>This AWeber account does not currently have any lists.</p>
+                                        <?php endif; ?>
 
-                            <div style="margin-top: 5%"></div>
+                                        <div class="aweber-block-space"></div>
 
-                            <label style="display: block;">
-                                Add Subscriber to:
-                            </label>
-                            <?php if (!empty($lists)): ?>
-                                <select style="display:block;margin-top:5px" 
-                                    class="widefat <?php echo $this->widgetOptionsName; ?>-comment-list">
-                                    <option value="FALSE">Select A List</option>
-                                    <?php foreach ($lists as $list): ?>
-                                        <option value="<?php echo $list->id; ?>"
-                                            <?php echo ($list->id == $options['aweber_comment_subscriber_listid']) ? ' selected="selected"' : ""; ?>>
-                                            <?php echo $list->name; ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                                <br>
-                            <?php else: ?>
-                                <p>This AWeber account does not currently have any lists.</p>
-                            <?php endif; ?>
+                                        <label>Add Tags:</label><small>(separate tags with commas)</small>
+                                        <input type="text" placeholder="Add Tags" id="aweber-comment-subscriber-tags-input" value="<?php echo $options['aweber_comment_subscriber_tags'];?>" class="aweber-form-text" />
 
-                            <label style="display: block;">
-                                Add Tag(s): (separate tags with commas)
-                            </label>
-                            <input type="text" placeholder="Add Tags" style="width: 100%" id="aweber-comment-subscriber-tags-input" value="<?php echo $options['aweber_comment_subscriber_tags'];?>" />
+                                        <div class="aweber-block-space"></div>
 
-                            <br><br>
+                                        <label>Subscription Label:</label>
+                                        <input type="text" placeholder="Subscription Label" id="aweber-comment-subscriber-input" value="<?php echo $options['aweber_comment_subscriber_text'];?>" class="aweber-form-text" />
+                                    </div>
+                                </div>
+                                <?php if(wp_is_mobile()): ?>
+                                    <div class="aweber-fleft" style="margin-top: 50px;">
+                                <?php else:?>
+                                    <div class="aweber-fleft" style="margin-left: 50px;">
+                                <?php endif; ?>
+                                
+                                    <input type="checkbox" name="aweber_registration_checkbox" id="aweber-create-subscriber-registration-checkbox"
+                                    <?php echo ($options['create_subscriber_registration_checkbox'] == 'ON') ? 'checked="checked"' : ''; ?> value="">
+                                    <label for="aweber-create-subscriber-registration-checkbox">Add Subscribers when visitors register for your website.</label>
 
-                            <label style="display: block;">
-                                Subscription Label:
-                            </label>
-                            <input type="text" placeholder="Subscription Label" style="width: 100%" id="aweber-comment-subscriber-input" value="<?php echo $options['aweber_comment_subscriber_text'];?>" />
-                        </div>
-                        <?php if(wp_is_mobile()): ?>
-                            <div class="" style="float: left; margin-top: 10%">
-                        <?php else:?>
-                            <div class="" style="float: left; margin-left: 10%">
+                                    <div class="aweber-block-space"></div>
+                                    <div style="margin-left: 20px">
+                                        <label>Add Subscriber to:</label>
+                                        <?php if (!empty($lists)): ?>
+                                            <select class="aweber-form-text <?php echo $this->widgetOptionsName; ?>-register-list">
+                                                <option value="FALSE">Select A List</option>
+                                                <?php foreach ($lists as $list): ?>
+                                                    <option value="<?php echo $list->id; ?>"
+                                                        <?php echo ($list->id == $options['aweber_register_subscriber_listid']) ? ' selected="selected"' : ""; ?>>
+                                                        <?php echo $list->name; ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        <?php else: ?>
+                                            <p>This AWeber account does not currently have any lists.</p>
+                                        <?php endif; ?>
+
+                                        <div class="aweber-block-space"></div>
+
+                                        <label>Add Tags:</label><small>(separate tags with commas)</small>
+                                        <input type="text" placeholder="Add Tags" id="aweber-register-subscriber-tags-input" value="<?php echo $options['aweber_register_subscriber_tags'];?>" class="aweber-form-text" />
+
+                                        <div class="aweber-block-space"></div>
+
+                                        <label>Subscription Label:</label>
+                                        <input type="text" placeholder="Subscription Label" id="aweber-register-subscriber-input" value="<?php echo $options['aweber_register_subscriber_text'];?>" class="aweber-form-text" />
+                                    </div>
+                                </div>
+                                <div style="clear: both;"></div>
+                            </div>
+
+                            <div class="aweber-block-space"></div>
+
+                            <!-- Auto Add the Analytics JavaScript -->
+                            <div class="aweber-event-tracking">
+                                <h2> Analytics Event Tracking </h2>
+                                <p>
+                                    <input type="checkbox" id="aweber-add-analytics-checkbox" <?php echo $options['aweber_add_analytics_checkbox'] == 'ON' ? 'checked' : '' ?> >
+                                    <label for="aweber-add-analytics-checkbox">Automatically add analytics JavaScript file to your website.</label>
+                                </p>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <p class="submit" style="text-align: right;">
+                                <input type="submit" id="aweber-settings-save-button" class="aweber-btn aweber-btn-success" value="Save" />
+                            </p>
+
+                            <!-- Hidden fields -->
+
+                            <!-- Oauth Status field -->
+                            <input type="hidden" id="aweber-settings-hidden-value" name="aweber_webform_oauth_removed" value="TRUE" />
+
+                            <!-- Form Submitted status field -->
+                            <input type="hidden" name="aweber_option_submitted" value="TRUE" />
+
+                            <!-- AWeber Register Subscriber LIST ID -->
+                            <input type="hidden" id="aweber-settings-hidden-register-subscriber-listid" 
+                                name="aweber_register_subscriber_listid" value="<?php echo $options['aweber_register_subscriber_listid'];?>" />
+
+                            <!-- AWeber Register Subscriber LIST ID -->
+                            <input type="hidden" id="aweber-settings-hidden-comment-subscriber-listid" 
+                                name="aweber_comment_subscriber_listid" value="<?php echo $options['aweber_comment_subscriber_listid'];?>" />
+
+                            <!-- AWeber Comment subscriber status field -->
+                            <input type="hidden" id="aweber-settings-hidden-comment-checkbox-value" 
+                                name="aweber_comment_checkbox_toggle" value="<?php echo $options['create_subscriber_comment_checkbox'];?>" />
+
+                            <!-- AWeber Register subscriber status field -->
+                            <input type="hidden" id="aweber-settings-hidden-registration-checkbox-value" 
+                                name="aweber_registration_checkbox_toggle" value="<?php echo $options['create_subscriber_registration_checkbox'];?>" />
+
+                            <!-- AWeber Comment subscriber tag field -->
+                            <input type="hidden" id="aweber-settings-hidden-comment-tags" 
+                                name="aweber_comment_subscriber_tags" value="<?php echo $options['aweber_comment_subscriber_tags'];?>" />
+
+                            <!-- AWeber Register subscriber tag field -->
+                            <input type="hidden" id="aweber-settings-hidden-register-tags" 
+                                name="aweber_register_subscriber_tags" value="<?php echo $options['aweber_register_subscriber_tags'];?>" />
+
+                            <!-- AWeber Comment Subscriber signup text -->
+                            <input type="hidden" id="aweber-settings-hidden-comment-text-value" 
+                                name="aweber_comment_subscriber_text" value="<?php echo $options['aweber_comment_subscriber_text'];?>" />
+
+                            <!-- AWeber Regsiter Subscriber signup text -->
+                            <input type="hidden" id="aweber-settings-hidden-register-text-value" 
+                                name="aweber_register_subscriber_text" value="<?php echo $options['aweber_register_subscriber_text'];?>" />
+
+                            <!-- AWeber Analytics status field -->
+                            <input type="hidden" id="aweber-settings-hidden-analytics-checkbox-toggle" 
+                                name="aweber_analytics_checkbox_toggle" value="<?php echo $options['aweber_add_analytics_checkbox'];?>" />
                         <?php endif; ?>
-                            <input type="checkbox" name="aweber_registration_checkbox" id="aweber-create-subscriber-registration-checkbox"
-                                <?php echo ($options['create_subscriber_registration_checkbox'] == 'ON') ? 'checked="checked"' : ''; ?> value="">
-                            <label for="aweber-create-subscriber-registration-checkbox">Add Subscribers when visitors register for your blog.</label>
-
-                            <br>
-
-                            <div style="margin-top: 5%"></div>
-
-                            <label style="display: block;">
-                                Add Subscriber to:
-                            </label>
-                            <?php if (!empty($lists)): ?>
-                                <select style="display:block;margin-top:5px" 
-                                    class="widefat <?php echo $this->widgetOptionsName; ?>-register-list">
-                                    <option value="FALSE">Select A List</option>
-                                    <?php foreach ($lists as $list): ?>
-                                        <option value="<?php echo $list->id; ?>"
-                                            <?php echo ($list->id == $options['aweber_register_subscriber_listid']) ? ' selected="selected"' : ""; ?>>
-                                            <?php echo $list->name; ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                                <br>
-                            <?php else: ?>
-                                <p>This AWeber account does not currently have any lists.</p>
-                            <?php endif; ?>
-
-                            <label style="display: block;">
-                                Add Tag(s): (separate tags with commas)
-                            </label>
-                            <input type="text" placeholder="Add Tags" style="width: 100%" id="aweber-register-subscriber-tags-input" value="<?php echo $options['aweber_register_subscriber_tags'];?>" />
-
-                            <br><br>
-
-                            <label style="display: block;">
-                                Subscription Label:
-                            </label>
-                            <input type="text" placeholder="Subscription Label" style="width: 100%" id="aweber-register-subscriber-input" value="<?php echo $options['aweber_register_subscriber_text'];?>" />
-                        </div>
-                        <div style="clear: both"></div>
                     </div>
 
-                    <!-- Auto Add the Analytics JavaScript -->
-                    <h2 class="header-bar"> Analytics Event Tracking </h2>
-                    <p>
-                        <input type="checkbox" id="aweber-add-analytics-checkbox" <?php echo $options['aweber_add_analytics_checkbox'] == 'ON' ? 'checked' : '' ?> >
-                        <label for="aweber-add-analytics-checkbox">Automatically add analytics JavaScript file to your website.</label>
-                    </p>
+                    <!-- System Info -->
+                    <div id="system_info" class="tab-pane">
+                        <?php
+                            $this->add_alert_message_html('positive', '', 'aweber-hide');
+                            $this->add_alert_message_html('negative', '', 'aweber-hide');
+                        ?>
+                        <h1>System Info</h1>
+                        <table>
+                            <tr>
+                                <td><b>Home URL:</b></td>
+                                <td><?php
+                                    if (function_exists('get_home_url')):
+                                        echo get_home_url();
+                                    else:
+                                        echo '-';
+                                    endif;
+                                    ?>
+                                </td>
+                            </tr>
 
-                    <!-- Submit Button -->
-                    <p class="submit">
-                        <input type="submit" id="aweber-settings-save-button" class="button-primary" value="<?php _e('Save') ?>" />
-                    </p>
+                            <tr>
+                                <td><b>Site URL:</b></td>
+                                <td><?php
+                                    if (function_exists('get_site_url')):
+                                        echo get_home_url();
+                                    else:
+                                        echo '-';
+                                    endif;
+                                    ?>
+                                </td>
+                            </tr>
 
-                    <!-- Form Submitted status field -->
-                    <input type="hidden" name="aweber_option_submitted" value="TRUE" />
+                            <tr>
+                                <?php global $wp_version; ?>
+                                <td><b>Wordpress Version:</b></td>
+                                <td><?php echo isset($wp_version) ? $wp_version : '-' ?></td>
+                            </tr>
 
-                    <!-- Oauth Status field -->
-                    <input type="hidden" id="aweber-settings-hidden-value" name="aweber_webform_oauth_removed" value="TRUE" />
+                            <tr>
+                                <td><b>PHP Version:</b></td>
+                                <td><?php 
+                                    if (function_exists('phpversion')):
+                                        echo phpversion();
+                                    else:
+                                        echo '-';
+                                    endif;
+                                    ?>
+                                </td>
+                            </tr>
 
-                    <!-- AWeber Register Subscriber LIST ID -->
-                    <input type="hidden" id="aweber-settings-hidden-register-subscriber-listid" 
-                        name="aweber_register_subscriber_listid" value="<?php echo $options['aweber_register_subscriber_listid'];?>" />
+                            <tr>
+                                <td><b>AWeber Account ID:</b></td>
+                                <td><?php echo isset($account_id) ? $account_id : 'Not connected to AWeber' ?></td>
+                            </tr>
 
-                    <!-- AWeber Register Subscriber LIST ID -->
-                    <input type="hidden" id="aweber-settings-hidden-comment-subscriber-listid" 
-                        name="aweber_comment_subscriber_listid" value="<?php echo $options['aweber_comment_subscriber_listid'];?>" />
+                            <?php 
+                                $plugin_path = join(DIRECTORY_SEPARATOR, array(dirname(__FILE__), '..', 'aweber.php'));
+                                $plugin_data = get_plugin_data($plugin_path);
+                                $plugin_version = $plugin_data['Version'];
+                            ?>
+                            <tr>
+                                <td><b>AWeber Plugin Version:</b></td>
+                                <td><?php echo $plugin_version; ?></td>
+                            </tr>
 
-                    <!-- AWeber Comment subscriber status field -->
-                    <input type="hidden" id="aweber-settings-hidden-comment-checkbox-value" 
-                        name="aweber_comment_checkbox_toggle" value="<?php echo $options['create_subscriber_comment_checkbox'];?>" />
+                            <tr>
+                                <td><b>Remote IP Address:</b></td>
+                                <td><?php echo isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '-' ?></td>
+                            </tr>
 
-                    <!-- AWeber Register subscriber status field -->
-                    <input type="hidden" id="aweber-settings-hidden-registration-checkbox-value" 
-                        name="aweber_registration_checkbox_toggle" value="<?php echo $options['create_subscriber_registration_checkbox'];?>" />
+                            <tr>
+                                <td><b>X Forwarded For IPs:</b></td>
+                                <td><?php echo isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : '-' ?></td>
+                            </tr>
 
-                    <!-- AWeber Comment subscriber tag field -->
-                    <input type="hidden" id="aweber-settings-hidden-comment-tags" 
-                        name="aweber_comment_subscriber_tags" value="<?php echo $options['aweber_comment_subscriber_tags'];?>" />
+                            <tr>
+                                <td><b>X Real IP:</b></td>
+                                <td><?php echo isset($_SERVER['HTTP_X_REAL_IP']) ? $_SERVER['HTTP_X_REAL_IP'] : '-' ?></td>
+                            </tr>
+                        </table>
 
-                    <!-- AWeber Register subscriber tag field -->
-                    <input type="hidden" id="aweber-settings-hidden-register-tags" 
-                        name="aweber_register_subscriber_tags" value="<?php echo $options['aweber_register_subscriber_tags'];?>" />
+                        <br>
 
-                    <!-- AWeber Comment Subscriber signup text -->
-                    <input type="hidden" id="aweber-settings-hidden-comment-text-value" 
-                        name="aweber_comment_subscriber_text" value="<?php echo $options['aweber_comment_subscriber_text'];?>" />
+                        <button class="aweber-btn aweber-btn-primary" type="button" data-widget-name="<?php echo $this->widgetOptionsName ?>" id="aweber-webform-reload-cache">Reload Cache</button>
 
-                    <!-- AWeber Regsiter Subscriber signup text -->
-                    <input type="hidden" id="aweber-settings-hidden-register-text-value" 
-                        name="aweber_register_subscriber_text" value="<?php echo $options['aweber_register_subscriber_text'];?>" />
+                    </div>
 
-                    <!-- AWeber Analytics status field -->
-                    <input type="hidden" id="aweber-settings-hidden-analytics-checkbox-toggle" 
-                        name="aweber_analytics_checkbox_toggle" value="<?php echo $options['aweber_add_analytics_checkbox'];?>" />
-
-                <?php endif; ?>
+                </div>
             </div>
         </div>
 
-        <?php if ($authorization_removed or $authorize_success): ?>
-            <script type="text/javascript" >
-                jQuery.noConflict();
-                jQuery("#aweber_auth_error").hide();
-            </script>
-        <?php endif ?>
+        <div class="aweber-modal" id="show-remove-connection">
+            <div class="aweber-modal-content aweber-modal-md">
+                <div class="aweber-modal-header">
+                    <h1>Disconnect from AWeber</h1>
+                </div>
+                <div class="aweber-modal-body">
+                    <p>Are you sure you would like to disconnect from your AWeber account?</p>
+                </div>
+                <div class="aweber-modal-footer">
+                    <button type="button" class="aweber-btn aweber-btn-plain aweber-dismiss-modal">Cancel</button>
+                    <button class="aweber-btn aweber-btn-danger">Remove</button>
+                </div>
+            </div>
+        </div>
 
-        <input type="hidden" name="action" value="update" />
+        <input type="hidden" name="action" value="update" />        
         <input type="hidden" name="page_options" value="aweber_webform_oauth_id" />
-
-        <script type="text/javascript">
-            jQuery('#aweber-create-subscriber-comment-checkbox').live('change', function() {
-                jQuery('.no-list-selected').hide();
-
-                if (jQuery(this).attr('checked') != undefined &&
-                    jQuery(this).attr('checked') != false) {
-                    jQuery('#aweber-settings-hidden-comment-checkbox-value').val('ON');
-                }
-                else {
-                    jQuery('#aweber-settings-hidden-comment-checkbox-value').val('OFF');
-                }
-            });
-            jQuery('#aweber-create-subscriber-registration-checkbox').live('change', function() {
-                jQuery('.no-list-selected').hide();
-
-                if (jQuery(this).attr('checked') != undefined &&
-                    jQuery(this).attr('checked') != false) {
-                    jQuery('#aweber-settings-hidden-registration-checkbox-value').val('ON');
-                }
-                else {
-                    jQuery('#aweber-settings-hidden-registration-checkbox-value').val('OFF');
-                }
-            });
-            jQuery('#aweber-add-analytics-checkbox').live('change', function() {
-                if (jQuery(this).is(':checked')) {
-                    jQuery('#aweber-settings-hidden-analytics-checkbox-toggle').val('ON');
-                } else {
-                    jQuery('#aweber-settings-hidden-analytics-checkbox-toggle').val('OFF');
-                }
-            });
-
-            // javascript TAB toggle.
-            jQuery('.list-inline a').click(function(){
-                var toggle_element = jQuery(this).attr('data-toggle');
-
-                jQuery('.list-inline').find('.active').removeClass('active');
-                jQuery(this).parent().addClass('active');
-
-                jQuery('.tab-content').find('.tab-pane').removeClass('active');
-                jQuery('.tab-content').find(toggle_element).addClass('active');
-
-                return false;
-            });
-
-            function attachErrorMessage(to, message) {
-                if (jQuery(to).next('.aweber-error-message').length == 0) {
-                    jQuery('<span class="aweber-error-message">' + message + '</span>').insertAfter(to);
-
-                    setTimeout(function() {
-                        jQuery(to).next('.aweber-error-message').remove();
-                    }, 5000);
-                }
-            }
-
-            jQuery(document).on('submit', 'form',  function() {
-                jQuery('.list-changes-saved').hide();
-
-                if (jQuery('#connect').hasClass('active')) {
-                    if (jQuery('#aweber-settings-hidden-value').length == 0) {
-                        if (jQuery.trim(jQuery('[name="aweber_webform_oauth_id"][type="text"]').val()) == '') {
-                            jQuery('[name="aweber_webform_oauth_id"][type="text"]').next('.aweber-error-message').remove();
-                            attachErrorMessage('[name="aweber_webform_oauth_id"][type="text"]', 'Please enter the authorization code');
-                            return false;
-                        }
-                    }
-                } else if (jQuery('#advance_opt').hasClass('active')) {
-                    jQuery('#aweber-settings-hidden-value').val('FALSE');
-
-                    var comment_list = jQuery('.AWeberWebformPluginWidgetOptions-comment-list').val();
-                    var register_list = jQuery('.AWeberWebformPluginWidgetOptions-register-list').val();
-
-                    var register_checkbox = jQuery('#aweber-create-subscriber-comment-checkbox').is(':checked');
-                    var comment_checkbox = jQuery('#aweber-create-subscriber-registration-checkbox').is(':checked');
-
-                    if (!register_checkbox  && !comment_checkbox) {
-                        jQuery('.no-list-selected').show();
-
-                        jQuery('html, body').animate({
-                            scrollTop: (jQuery('.no-list-selected').offset().top - 100)
-                        },500);
-
-                        return false;
-                    }
-
-                    // Validation.
-                    if (jQuery('#aweber-create-subscriber-comment-checkbox').is(':checked')) {
-                        if (comment_list == 'FALSE') {
-                            attachErrorMessage('.AWeberWebformPluginWidgetOptions-comment-list', 'Please select the subscriber list.');
-                            return false;
-                        }
-
-                        if (jQuery('#aweber-comment-subscriber-input').val().trim().length < 7) {
-                            attachErrorMessage('#aweber-comment-subscriber-input', 'The subscriber label was too short. Please make sure it is at least 7 characters.');
-                            return false;   
-                        }
-
-                        jQuery('#aweber-settings-hidden-comment-subscriber-listid').val(comment_list);
-                        jQuery('#aweber-settings-hidden-comment-tags').val(jQuery('#aweber-comment-subscriber-tags-input').val());
-                        jQuery('#aweber-settings-hidden-comment-text-value').val(jQuery('#aweber-comment-subscriber-input').val());
-                    } else {
-                        jQuery('#aweber-settings-hidden-comment-subscriber-listid').val('FALSE');
-                        jQuery('#aweber-settings-hidden-comment-tags').val('');
-                        jQuery('#aweber-settings-hidden-comment-text-value').val('');
-                    }
-
-                    if (jQuery('#aweber-create-subscriber-registration-checkbox').is(':checked')) {
-                        if (register_list == 'FALSE') {
-                            attachErrorMessage('.AWeberWebformPluginWidgetOptions-comment-list', 'Please select the subscriber list.');
-                            return false;
-                        }
-
-                        jQuery('#aweber-settings-hidden-register-subscriber-listid').val(register_list);
-                        jQuery('#aweber-settings-hidden-register-tags').val(jQuery('#aweber-register-subscriber-tags-input').val());
-                        jQuery('#aweber-settings-hidden-register-text-value').val(jQuery('#aweber-register-subscriber-input').val());
-                    } else {
-                        jQuery('#aweber-settings-hidden-register-subscriber-listid').val('FALSE');
-                        jQuery('#aweber-settings-hidden-register-tags').val('');
-                        jQuery('#aweber-settings-hidden-register-text-value').val('');
-                    }
-                }
-            });
-        </script>
     </form>
+
+    <?php if ($authorization_removed or $authorize_success): ?>
+        <script type="text/javascript" >
+            jQuery.noConflict();
+            jQuery(".aweber-admin-notice").hide();
+        </script>
+    <?php endif ?>
 </div>

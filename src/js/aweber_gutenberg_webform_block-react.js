@@ -94,7 +94,7 @@ var _wp$element = wp.element,
  // Register the AWeber Sign up form Block with Gutenberg.
 
 registerBlockType('aweber-signupform-block/aweber-shortcode', {
-  title: __('Add an AWeber Signup Form'),
+  title: __('Add an AWeber Sign Up Form'),
   icon: __WEBPACK_IMPORTED_MODULE_0__icons_icons_js__["a" /* default */].aweber,
   category: 'common',
   attributes: {
@@ -127,10 +127,10 @@ registerBlockType('aweber-signupform-block/aweber-shortcode', {
       }, wp.element.createElement("span", {
         className: "aweber-placeholder-image"
       }, wp.element.createElement(ImageTag, {
-        srcattr: php_vars.aweber_logo
+        srcattr: gutenberg_php_vars.aweber_logo
       })), wp.element.createElement("span", {
         className: "aweber-placeholder-text"
-      }, "Add an AWeber Sign up Form")), wp.element.createElement("div", {
+      }, "Add an AWeber Sign Up Form")), wp.element.createElement("div", {
         className: "aweber-placeholder-content"
       }, wp.element.createElement(__WEBPACK_IMPORTED_MODULE_1__components_select_component_js__["a" /* default */], _extends({
         setAttributes: props.setAttributes
@@ -146,10 +146,10 @@ registerBlockType('aweber-signupform-block/aweber-shortcode', {
     }, wp.element.createElement("span", {
       className: "aweber-placeholder-image"
     }, wp.element.createElement(ImageTag, {
-      srcattr: php_vars.aweber_logo
+      srcattr: gutenberg_php_vars.aweber_logo
     })), wp.element.createElement("span", {
       className: "aweber-placeholder-text"
-    }, "Add an AWeber Sign up Form")), wp.element.createElement("div", {
+    }, "Add an AWeber Sign Up Form")), wp.element.createElement("div", {
       className: "aweber-placeholder-content"
     }, wp.element.createElement("label", {
       className: "aweber-shortcode-label"
@@ -335,7 +335,7 @@ function (_Component) {
     value: function saveClicked(event) {
       if (this.state.selectedShortCode === '') {
         this.setState({
-          errorMessage: 'Please select the Signup Form'
+          errorMessage: 'Please select the Sign Up Form'
         });
         return;
       }
@@ -356,7 +356,7 @@ function (_Component) {
           onChange: this.shortcodeSelected
         }, wp.element.createElement("option", {
           value: ""
-        }, "Please select a Signup form"), shortcodes.map(function (shortcode, listkey) {
+        }, "Please select a Sign Up Form"), shortcodes.map(function (shortcode, listkey) {
           return wp.element.createElement("optgroup", {
             key: listkey,
             label: shortcode.list_name

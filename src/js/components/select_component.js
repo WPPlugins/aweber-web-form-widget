@@ -88,7 +88,7 @@ export default class AWeberSelectClass extends Component {
     saveClicked (event) {
         if (this.state.selectedShortCode === '') {
             this.setState({
-                errorMessage: 'Please select the Signup Form'
+                errorMessage: 'Please select the Sign Up Form'
             });
             return;
         }
@@ -105,7 +105,7 @@ export default class AWeberSelectClass extends Component {
             return (
                 <>
                     <select className="aweber-dropdown" value={this.state.selectedShortCode} onChange={this.shortcodeSelected}>
-                        <option value="">Please select a Signup form</option>
+                        <option value="">Please select a Sign Up Form</option>
                         {
                             shortcodes.map((shortcode, listkey) => {
                                 return (

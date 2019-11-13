@@ -22,7 +22,7 @@ import './../css/aweber_gutenberg_webform_block.css'
 
 // Register the AWeber Sign up form Block with Gutenberg.
 registerBlockType( 'aweber-signupform-block/aweber-shortcode', {
-    title: __( 'Add an AWeber Signup Form' ),
+    title: __( 'Add an AWeber Sign Up Form' ),
     icon: icons.aweber,
     category: 'common',
     attributes: {
@@ -52,9 +52,9 @@ registerBlockType( 'aweber-signupform-block/aweber-shortcode', {
                 <div className="aweber-placeholder">
                     <div className="aweber-placeholer-label">
                         <span className="aweber-placeholder-image">
-                            <ImageTag srcattr={php_vars.aweber_logo} />    
+                            <ImageTag srcattr={gutenberg_php_vars.aweber_logo} />
                         </span>
-                        <span className="aweber-placeholder-text">Add an AWeber Sign up Form</span>
+                        <span className="aweber-placeholder-text">Add an AWeber Sign Up Form</span>
                     </div>
                     <div className="aweber-placeholder-content">
                         <AWeberSelectClass setAttributes={props.setAttributes} {...props} />
@@ -69,9 +69,9 @@ registerBlockType( 'aweber-signupform-block/aweber-shortcode', {
             <div className="aweber-placeholder">
                 <div className="aweber-placeholer-label">
                     <span className="aweber-placeholder-image">
-                        <ImageTag srcattr={php_vars.aweber_logo} />    
+                        <ImageTag srcattr={gutenberg_php_vars.aweber_logo} />
                     </span>
-                    <span className="aweber-placeholder-text">Add an AWeber Sign up Form</span>
+                    <span className="aweber-placeholder-text">Add an AWeber Sign Up Form</span>
                 </div>
                 <div className="aweber-placeholder-content">
                     <label className="aweber-shortcode-label">

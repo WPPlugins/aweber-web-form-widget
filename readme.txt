@@ -3,8 +3,8 @@ Contributors: aweber
 Donate link: http://www.aweber.com
 Tags: email, marketing, email marketing, webform, web, form, aweber, mailing list, API, newsletter
 Requires at least: 4.7
-Tested up to: 5.2.4
-Stable tag: 2.2.1
+Tested up to: 5.3
+Stable tag: 3.0.0
 Requires PHP: 5.6
 
 Easily grow your email list with AWeber. Embed sign up forms, and automatically add visitors to your AWeber account when they fill out a form or leave a comment on your WordPress site. Quickly track results so you know what’s working and what’s not.
@@ -58,6 +58,13 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 6. AWeber sign up forms directly in the your editor.
 
 == Changelog =
+= 3.0.0 =
+* Revamped the look and feel
+* Moved the Location on the Forms screen to a popup window
+* Added Preview option to the Forms screen
+* Moved System Info to the Settings screen and added IP address
+* Bug fixes & support for WordPress 5.3
+
 = 2.2.1 =
 * Fixed an issue where the sign up form selector is not appearing in the editors.
 
@@ -207,6 +214,9 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 * Initial release.
 
 == Upgrade Notice ==
+= 3.0.0 =
+* We’ve revamped the look and feel of the entire plugin
+
 = 2.1.2 =
 * Fixed an issue where subscribers were not being added when commenting.
 
