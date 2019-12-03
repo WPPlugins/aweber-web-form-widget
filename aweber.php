@@ -5,7 +5,7 @@ use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
 Plugin Name: AWeber for WordPress
 Plugin URI: http://www.aweber.com/faq/questions/588/How+Do+I+Use+AWeber%27s+Webform+Widget+for+Wordpress%3F
 Description: Add AWeber Sign Up Forms to your WordPress site
-Version: 3.0.1
+Version: 3.1.0
 Author: AWeber
 Author URI: http://www.aweber.com
 License: MIT
@@ -88,8 +88,6 @@ if (!function_exists('AWeberRegisterSettings')) {
         global $aweber_webform_plugin;
         if (isset($_GET['page']) && $_GET['page'] == 'aweber.php') {
             $aweber_webform_plugin->add_alert_message_html('negative', 'AWeber Sign Up Form requires authentication. Please follow below steps to connect to AWeber.', 'aweber-admin-notice');
-        } else {
-            $aweber_webform_plugin->add_alert_message_html('negative', $aweber_webform_plugin->messages['auth_required'], 'aweber-admin-notice');
         }
     }
 
@@ -109,6 +107,7 @@ if (!function_exists('AWeberRegisterSettings')) {
             register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_comment_subscriber_tags');
             register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_register_subscriber_tags');
             register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_option_submitted');
+            register_setting($aweber_webform_plugin->oauthOptionsName, 'aweber_oauth_error');
 
             $pluginAdminOptions = get_option($aweber_webform_plugin->adminOptionsName);
             if ($pluginAdminOptions['access_key'] == '') {
@@ -199,7 +198,7 @@ if (!function_exists('AWeberAdminFooterSettings')) {
         global $aweber_webform_plugin;
 
         $pluginAdminOptions = get_option($aweber_webform_plugin->adminOptionsName);
-        if ($pluginAdminOptions['access_key'] == '') {
+        if ($pluginAdminOptions['access_key'] == '' || !empty(get_option('aweber_oauth_error'))) {
             // Remove the Forms Submenu, Only if it is set.
             echo "<script>jQuery('#toplevel_page_aweber .wp-submenu > li :contains(Form)').parent().remove()</script>";
         }

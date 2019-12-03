@@ -131,6 +131,9 @@
                     
                     $lists = $account->lists;
                     $account_id = $account->id;
+
+                    // API is called, just to make sure that the connection with the AWeber exists.
+                    $sign_up_forms = $account->getWebForms();
                 } catch (AWeberWebformPluginAlias\AWeberException $e) {
                     $error_ = get_class($e);
                     $error_code  = $e->status;
@@ -200,10 +203,6 @@
                     <p class="aweber-signup"> Don't have an AWeber account? 
                         <a target="_blank" type="button" href="https://www.aweber.com/account-signup.html" class="aweber-btn aweber-btn-success">Sign Up</a>
                     </p>
-                <?php elseif($authorize_success): ?>
-                    <p class="aweber-signup">
-                        <a class="aweber-remove-connection-link" href="javascript:void(0)">Remove Connection</a>
-                    </p>
                 <?php endif; ?>
 
                 <div class="tab-content">
@@ -213,10 +212,15 @@
                             <!-- AWeber Authorization successful -->
                             <h1>Connected to AWeber</h1>
                             <p> 
-                                You've successfully connected to your AWeber account!
+                                You've successfully connected to your AWeber account! 
+                                <br /><br />
+                                <button type="button" class="aweber-btn aweber-btn-danger aweber-remove-connection-link">Remove Connection</button>
                             </p>
                         <?php elseif($error): ?>
                             <br><br>
+                        <?php elseif(!empty(get_option('aweber_oauth_error'))): ?>
+                            <label class="reauthorize-font">Please click here to reauthorize your account:</label><br/><br/>
+                            <a class="aweber-btn aweber-btn-primary" type="button" href="http://localhost:8888/wp-admin/admin.php?page=aweber.php&amp;reauth=true">Reauthorize</a>
                         <?php else: ?>
                             <h1>Let's Get Started</h1>
                             <?php

@@ -65,3 +65,17 @@
     text-align: center;
     color: #ec1111;
 }
+.aweber-block-error {
+	display: inline;
+    padding: .2em .6em .3em;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+    vertical-align: baseline;
+    border-radius: .25em;
+    background-color: #d9534f;
+    vertical-align: middle;
+}
+.aweber-block-error a, .aweber-block-error a:hover {
+	color: #fff !important;
+}

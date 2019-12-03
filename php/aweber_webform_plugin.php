@@ -100,19 +100,34 @@ class AWeberWebformPlugin {
         $options = get_option($this->widgetOptionsName);
         if ($pluginAdminOptions['access_key']) {
             extract($pluginAdminOptions);
+            $error_code = $description = '';
             try {
                 $aweber = $this->_get_aweber_api($consumer_key, $consumer_secret);
                 $account = $aweber->getAccount($access_key, $access_secret);
             } catch (AWeberException $e) {
+                $error_ = get_class($e);
+                $error_code  = $e->status;
+                $description = $e->getMessage();
+                if (stripos($description, 'labs.aweber.com') !== false) {
+                    $description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+                }
+                $account = null;
+            } catch (AWeberAPIException $e){
+                $description = $e->getMessage();
+                $error_code  = $e->status;
+                if (stripos($description, 'labs.aweber.com') !== false) {
+                    $description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+                }
+                $account = null;
+            } catch (AWeberOAuthDataMissing $e){
+                $account = null;
+            } catch (\Exception $exc) {
+                $description = $exc->getMessage();
                 $account = null;
             }
             if (!$account) {
-                $this->deauthorize();
-                $pluginAdminOptions = get_option($this->adminOptionsName);
-                $options = get_option($this->widgetOptionsName);
-                echo $this->messages['auth_failed'];
-            }
-            else {
+                $this->displayCustomErrorMessages($error_code, $description);
+            } else {
                 /*  Subscribers after leaving a comment.  */
                 try {
                     if (is_numeric($options['aweber_comment_subscriber_listid'])) {
@@ -295,6 +310,7 @@ class AWeberWebformPlugin {
         update_option($this->widgetOptionsName, $options);
         delete_option('aweber_webform_oauth_id');
         delete_option('aweber_webform_oauth_removed');
+        delete_option('aweber_oauth_error');
     }
 
     function create_subscriber($email, $ip, $list_id, $name, $tags)
@@ -317,8 +333,7 @@ class AWeberWebformPlugin {
                                     'name' => $name,
                                     'ad_tracking' => 'Wordpress',
                                 ));
-        }
-        catch (AWeberAPIException $exc) {
+        } catch (AWeberAPIException $exc){
             #List ID was not in this account
             if ($exc->type === 'NotFoundError') {
                 $options = get_option($this->widgetOptionsName);
@@ -334,6 +349,15 @@ class AWeberWebformPlugin {
             #Authorization is invalid
             if ($exc->type === 'UnauthorizedError')
                 $this->deauthorize();
+            
+            // Logging the error in the Log file.
+            error_log("Create Subscriber Error Occurred. Error Email: " . $email . " Type: " . $exc->type . " Message: " . $exc->message);
+        } catch (\Exception $exc) {
+            // Fail Silently and log the error in the Log file.
+            $message = $exc->getMessage();
+            $trace = var_export($exc->getTraceAsString(), true);
+
+            error_log("Create Subscriber Error Occurred. Message: " . $message . " Trace: " . $trace);
         }
     }
 
@@ -350,7 +374,7 @@ class AWeberWebformPlugin {
     {
         $options = get_option($this->widgetOptionsName);
         $index = array_search($comment_id, $options['create_sub_comment_ids']);
-        if ($index) {
+        if ($index !== false) {
             unset($options['create_sub_comment_ids'][$index]);
             #re-index the array
             $options['create_sub_comment_ids'] = array_values($options['create_sub_comment_ids']);
@@ -661,6 +685,8 @@ class AWeberWebformPlugin {
         $options = get_option($this->widgetOptionsName);
     
         if ($pluginAdminOptions['access_key']):
+            $error_code = $description = '';
+
             try {
                 $aweber = $this->_get_aweber_api($pluginAdminOptions['consumer_key'], $pluginAdminOptions['consumer_secret']);
                 $account = $aweber->getAccount($pluginAdminOptions['access_key'], $pluginAdminOptions['access_secret']);
@@ -668,16 +694,30 @@ class AWeberWebformPlugin {
                 $sign_up_forms = $account->getWebForms();
             } catch (AWeberException $e) {
                 $error_ = get_class($e);
+                $error_code  = $e->status;
+                $description = $e->getMessage();
+                if (stripos($description, 'labs.aweber.com') !== false) {
+                    $description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+                }
+                $account = null;
+            } catch (AWeberAPIException $e){
+                $description = $e->getMessage();
+                $error_code  = $e->status;
+                if (stripos($description, 'labs.aweber.com') !== false) {
+                    $description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+                }
+                $account = null;
+            } catch (AWeberOAuthDataMissing $e){
+                $account = null;
+            } catch (\Exception $exc) {
+                $description = $exc->getMessage();
                 $account = null;
             }
+
             if (!$account) {
-                if($error_ != 'AWeberOAuthException' && $error_ != 'AWeberOAuthDataMissing') {
-                    $message = $this->messages['temp_error'];
-                } else {
-                    $this->deauthorize();
-                    $message = $this->messages['auth_failed'];
-                }
-                echo json_encode(array('status' => 'error', 'message' => $message));
+                $message = $this->displayCustomErrorMessages($error_code, $description, 1);
+                echo json_encode(array('status' => 'error', 'redirect' => admin_url('admin.php?page=aweber.php'),
+                    'error_code' => $error_code, 'message' => $message));
                 $this->_end_response();
             }
 
@@ -810,34 +850,51 @@ class AWeberWebformPlugin {
     function getAWeberWebformShortCodes(){
         $pluginAdminOptions = get_option($this->adminOptionsName);
         $options = get_option($this->widgetOptionsName);
-    
+
+        $error_code = $description = '';
         if ($pluginAdminOptions['access_key']):
             try {
                 $aweber = $this->_get_aweber_api($pluginAdminOptions['consumer_key'], $pluginAdminOptions['consumer_secret']);
                 $account = $aweber->getAccount($pluginAdminOptions['access_key'], $pluginAdminOptions['access_secret']);
+
+                $account_list = $account->lists;
+                $webforms = $account->getWebForms();
+
             } catch (AWeberException $e) {
-                $error_ = get_class($e);
+                $error_code  = $e->status;
+                $description = $e->getMessage();
+                if (stripos($description, 'labs.aweber.com') !== false) {
+                    $description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+                }
+                $account = null;
+            } catch (AWeberAPIException $e){
+                $description = $e->getMessage();
+                $error_code  = $e->status;
+                if (stripos($description, 'labs.aweber.com') !== false) {
+                    $description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+                }
+                $account = null;
+            } catch (\Exception $exc) {
+                $description = $exc->getMessage();
                 $account = null;
             }
+
             if (!$account) {
-                if($error_ != 'AWeberOAuthException' && $error_ != 'AWeberOAuthDataMissing') {
-                    $message = $this->messages['temp_error'];
-                } else {
-                    $this->deauthorize();
-                    $message = $this->messages['auth_failed'];
+                $message = 'Please reconnect your AWeber account.';
+                if ($error_code != '401') {
+                    $message = $this->displayCustomErrorMessages($error_code, $description, 1);
                 }
                 echo json_encode(array('status' => 'error', 'message' => $message));
                 $this->_end_response();
             }
 
             $lists = array();
-            $account_list = $account->lists;
             foreach ($account_list as $list) {
                 $lists[$list->id] = $list->name;
             }
 
             $list_of_shortcodes = array();
-            foreach ($account->getWebForms() as $webform) {
+            foreach ($webforms as $webform) {
                 $list_id = explode('/', $webform->url)[4];
                 if (array_key_exists($list_id, $lists)) {
                     array_push($list_of_shortcodes, array(
@@ -870,7 +927,7 @@ class AWeberWebformPlugin {
                 $response = array('status' => 'success', 'short_codes' => $list_of_shortcodes);
             endif;
         else:
-            $response = array('status' => 'error', 'message' =>  'Please reconnect your AWeber account.');
+            $response = array('status' => 'error', 'message' => 'Please reconnect your AWeber account.');
         endif;
 
         echo json_encode($response);
@@ -900,7 +957,7 @@ class AWeberWebformPlugin {
         * Echo the HTML with the respective error code and error message.
         * @return void
         */
-    function displayCustomErrorMessages($response_error_code = '', $response_error_message = '') {
+    function displayCustomErrorMessages($response_error_code = '', $response_error_message = '', $return_message = 0) {
         $kb_link = "https://help.aweber.com/hc/en-us/articles/204027976-How-Do-I-Use-AWeber-s-Webform-Widget-For-Wordpress-";
         $message = '';
         switch ($response_error_code) {
@@ -909,7 +966,14 @@ class AWeberWebformPlugin {
                 break;
 
             case '401':
+                // Trim the whitespaces at the end.
+                $response_error_message = trim($response_error_message);
+                // Trim the dot at the end. So that the dot will not be duplicated in the message.
+                $response_error_message = trim($response_error_message, '.');
+
                 $message = 'Authorization not granted. (401) ' . $response_error_message . '. Please <a href="' . admin_url('admin.php?page=aweber.php&reauth=true') . '">click here</a> to reauthorize.';
+                // Update the error in the tale.
+                update_option('aweber_oauth_error', $message);
                 if (stripos($message, 'expired timestamp') !== false) {
                     $message = 'An unexpected error occured. 
                         The clock time on your server doesn\'t appear to be the cuurent time.';
@@ -934,6 +998,9 @@ class AWeberWebformPlugin {
                     $message = 'An unexpected error occured. Please check your internet connection and try again.';
                 }
                 break;
+        }
+        if ($return_message) {
+            return $message;
         }
 
         $message = $message . '<br><br> Please refer to the <a target="_blank" href="' . $kb_link . '">knowledge base

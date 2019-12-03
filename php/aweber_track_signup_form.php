@@ -11,7 +11,9 @@
 			$aweber = $this->_get_aweber_api($pluginAdminOptions['consumer_key'], $pluginAdminOptions['consumer_secret']);
 			$account = $aweber->getAccount($pluginAdminOptions['access_key'], $pluginAdminOptions['access_secret']);
 
-			$list_ids = $account->lists;	        
+			$list_ids = $account->lists;
+			// API is called, just to make sure that the connection with the AWeber exists.
+            $sign_up_forms = $account->getWebForms();
 		} catch (AWeberWebformPluginAlias\AWeberException $exc) {
 			$error_ = get_class($exc);
 			$error_code  = $exc->status;
@@ -38,7 +40,6 @@
         	if($error_ != null && $error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthException' && $error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthDataMissing') {
         		$this->displayCustomErrorMessages($error_code, $description);
         	} else {
-        		$error = True;
         		$this->displayCustomErrorMessages($error_code, $description);
         		$this->deauthorize();
         	}
@@ -49,12 +50,14 @@
 <?php if($account): ?>
 	<div class="aweber-wrapper">
 		<div class="aweber-body-wrapper">
+			<?php $this->add_alert_message_html('negative', '', 'aweber-hide aweber-forms-error-message'); ?>
+
 			<div class="aweber-body">
 				<h1 class="aweber-header-bar">Sign Up Forms</h1>
 
 				<div class="list-dropdown">
 					<label>List: </label>
-					<select class="widefat <?php echo $this->widgetOptionsName; ?>-list" data-type="sigup-form" name="<?php echo $this->widgetOptionsName; ?>[list]" id="<?php echo $this->widgetOptionsName; ?>-list">
+					<select class="<?php echo $this->widgetOptionsName; ?>-list" data-type="sigup-form" name="<?php echo $this->widgetOptionsName; ?>[list]" id="<?php echo $this->widgetOptionsName; ?>-list">
 						<?php foreach ($list_ids as $list): ?>
 							<option <?php echo $options['selected_signup_form_list_id'] == $list->id ? 'selected' : '' ?> 
 								value="<?php echo $list->id; ?>"><?php echo $list->name; ?></option>

@@ -11,6 +11,11 @@
 			text: '',
 			image: url + './../../AWeber_widget_black.png',
 			onclick: function() {
+				if (jQuery('#toplevel_page_aweber .wp-submenu > li :contains(Form)').length == '0') {
+					editor.windowManager.alert('Please connect your AWeber account.');
+					return;
+				}
+
 				var data = {
 					'action': 'get_aweber_webform_shortcodes'
 				};
@@ -70,7 +75,11 @@
 				}).fail(function(data){
 					editor.windowManager.close();
 
-					editor.windowManager.alert('An unexpected error occured. Please check your internet connection and try again');
+					editor.windowManager.alert('An unexpected error occured. Please check your internet connection and try again', function(){
+						// To support Wordpress 4.7v windowManger.close not working. So manually removed all the windows.
+			        	jQuery('.mce-reset').hide();
+			        	jQuery('.mce-window').remove();		
+					});
 				});
 
 				editor.windowManager.alert('Please wait, fetching the available shortcodes.');

@@ -28,7 +28,20 @@ jQuery(document).on('change', '.AWeberWebformPluginWidgetOptions-list', function
 	// since 2.8 ajaxurl is always defined in the admin header and points to admin-ajax.php
 	jQuery.getJSON(ajaxurl, data, function(response){
 		if (response.status == 'error') {
-			jQuery(selector).html('<p>' + response.message + '</p>');
+			if ('error_code' in response) {
+				jQuery('.aweber-forms-error-message').find('p').html(response.message);
+				jQuery('.aweber-forms-error-message').removeClass('aweber-hide');
+
+				// Remove the Forms Sub menu.
+				jQuery('#toplevel_page_aweber .wp-submenu > li :contains(Form)').parent().remove();
+
+				// After 5 seconds the user will be redirected to the Settins page.
+				setTimeout(function(){
+					window.location.href = response.redirect;
+				}, 5000);
+			} else {
+				jQuery(selector).html('<p>' + response.message + '</p>');
+			}
 			return;
 		}
 
@@ -50,7 +63,7 @@ jQuery(document).on('change', '.AWeberWebformPluginWidgetOptions-list', function
 					<tbody>';
 			jQuery.each(response.webforms, function(key, value) {
 				web_forms += '<tr>\
-			   		<td>' + value.name + ' <a target="_blank" href="'+value.preview_form+'">(Preview Form)</a></td>\
+			   		<td>' + value.name + ' <a target="_blank" class="aweber-preview-form-link" href="'+value.preview_form+'">(Preview Form)</a></td>\
 			   		<td>' + value.shortcode +'</td>\
 			   		<td>' + (value.tags || '-') + '</td>\
 					<td>' + value.type + '</td>\

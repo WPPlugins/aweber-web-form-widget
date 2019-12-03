@@ -253,11 +253,13 @@ function (_Component) {
       error: false,
       selectedShortCode: '',
       errorMessage: '',
+      errorClassName: '',
       message: 'Please wait loading the shortcodes.'
     }; // Bind the ON change event.
 
     _this.shortcodeSelected = _this.shortcodeSelected.bind(_assertThisInitialized(_this));
     _this.saveClicked = _this.saveClicked.bind(_assertThisInitialized(_this));
+    _this.createMarkup = _this.createMarkup.bind(_assertThisInitialized(_this));
     return _this;
   }
 
@@ -275,6 +277,7 @@ function (_Component) {
           _this2.setState({
             isLoaded: true,
             error: true,
+            errorClassName: 'aweber-block-error',
             message: result.message
           });
         } else {
@@ -312,6 +315,7 @@ function (_Component) {
           _this2.setState({
             isLoaded: true,
             error: false,
+            errorClassName: '',
             shortcodes: shortcodes
           });
         }
@@ -319,6 +323,7 @@ function (_Component) {
         _this2.setState({
           isLoaded: true,
           error: true,
+          errorClassName: '',
           message: 'Something went wrong. Please try again.'
         });
       });
@@ -327,6 +332,7 @@ function (_Component) {
     key: "shortcodeSelected",
     value: function shortcodeSelected(event) {
       this.setState({
+        errorClassName: '',
         selectedShortCode: event.target.value
       });
     }
@@ -335,6 +341,7 @@ function (_Component) {
     value: function saveClicked(event) {
       if (this.state.selectedShortCode === '') {
         this.setState({
+          errorClassName: '',
           errorMessage: 'Please select the Sign Up Form'
         });
         return;
@@ -344,6 +351,14 @@ function (_Component) {
       setAttributes({
         selectedShortCode: this.state.selectedShortCode
       });
+    }
+  }, {
+    key: "createMarkup",
+    value: function createMarkup() {
+      // If the error occurred in the backend. the response comes in the HTML format. To render the HTML it, used dangerouslySetInnerHTML
+      return {
+        __html: this.state.message
+      };
     }
   }, {
     key: "render",
@@ -375,7 +390,10 @@ function (_Component) {
         }, this.state.errorMessage));
       }
 
-      return wp.element.createElement("p", null, this.state.message);
+      return wp.element.createElement("div", {
+        className: this.state.errorClassName,
+        dangerouslySetInnerHTML: this.createMarkup()
+      });
     }
   }]);
 
@@ -413,7 +431,7 @@ if (content.locals) {
 
 exports = module.exports = __webpack_require__(5)(false);
 // Module
-exports.push([module.i, ".aweber-placeholder {\n\tmargin: 0;\n\tpadding: 1em;\n\tmin-height: 150px;\n\twidth: 100%;\n\ttext-align: center;\n\tfont-size: 13px;\n\ttop: 0;\n\theight: 100%;\n\toverflow: auto;\n\tbackground-color: #8b8b941a;\n\tfont-family: -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif;\n}\n.aweber-placeholer-label {\n\tfont-weight: 600;\n\tmargin-bottom: 5px;\n\tfont-size: 15px;\n\tfont-family: sans-serif;\n}\n.aweber-dropdown {\n\twidth: 70%;\n}\n.aweber-button {\n\tfont-size: 15px;\n\tcolor: #555;\n\tbackground-color: #f7f7f7;\n\tborder: 1px solid #cccccc;\n\tborder-radius: 5px;\n\tpadding: 5px 15px;\n\t-moz-transition: all 0.8s;\n\t-webkit-transition: all 0.8s;\n\ttransition: all 0.8s;\n\tbox-shadow: inset 0 -1px 0 #ccc;\n\tmargin-left: 10px;\n\tcursor: pointer;\n\tvertical-align: middle;\n}\n.aweber-placeholder-image {\n\twidth: 25px;\n    display: inline-block;\n    margin-top: 10px;\n    vertical-align: middle;\n}\n.aweber-placeholder-text {\n\tdisplay: inline-block;\n    vertical-align: middle;\n    margin-left: 10px;\n}\n.aweber-shortcode-label {\n\tfont-size: 15px;\n    margin-right: 10px;\n    font-weight: bold;\n}\n.aweber-shortcode-label-content {\n\tfont-size: 14px;\n}\n.aweber-small-btn {\n\tpadding: .25rem .5rem;\n    line-height: 1.5;\n    border-radius: .2rem;\n}\n.aweber-error-label {\n\tfont-size: 10px;\n    display: block;\n    text-align: center;\n    color: #ec1111;\n}\n", ""]);
+exports.push([module.i, ".aweber-placeholder {\n\tmargin: 0;\n\tpadding: 1em;\n\tmin-height: 150px;\n\twidth: 100%;\n\ttext-align: center;\n\tfont-size: 13px;\n\ttop: 0;\n\theight: 100%;\n\toverflow: auto;\n\tbackground-color: #8b8b941a;\n\tfont-family: -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen-Sans,Ubuntu,Cantarell,Helvetica Neue,sans-serif;\n}\n.aweber-placeholer-label {\n\tfont-weight: 600;\n\tmargin-bottom: 5px;\n\tfont-size: 15px;\n\tfont-family: sans-serif;\n}\n.aweber-dropdown {\n\twidth: 70%;\n}\n.aweber-button {\n\tfont-size: 15px;\n\tcolor: #555;\n\tbackground-color: #f7f7f7;\n\tborder: 1px solid #cccccc;\n\tborder-radius: 5px;\n\tpadding: 5px 15px;\n\t-moz-transition: all 0.8s;\n\t-webkit-transition: all 0.8s;\n\ttransition: all 0.8s;\n\tbox-shadow: inset 0 -1px 0 #ccc;\n\tmargin-left: 10px;\n\tcursor: pointer;\n\tvertical-align: middle;\n}\n.aweber-placeholder-image {\n\twidth: 25px;\n    display: inline-block;\n    margin-top: 10px;\n    vertical-align: middle;\n}\n.aweber-placeholder-text {\n\tdisplay: inline-block;\n    vertical-align: middle;\n    margin-left: 10px;\n}\n.aweber-shortcode-label {\n\tfont-size: 15px;\n    margin-right: 10px;\n    font-weight: bold;\n}\n.aweber-shortcode-label-content {\n\tfont-size: 14px;\n}\n.aweber-small-btn {\n\tpadding: .25rem .5rem;\n    line-height: 1.5;\n    border-radius: .2rem;\n}\n.aweber-error-label {\n\tfont-size: 10px;\n    display: block;\n    text-align: center;\n    color: #ec1111;\n}\n.aweber-block-error {\n\tdisplay: inline;\n    padding: .2em .6em .3em;\n    font-weight: 700;\n    line-height: 1;\n    color: #fff;\n    vertical-align: baseline;\n    border-radius: .25em;\n    background-color: #d9534f;\n    vertical-align: middle;\n}\n.aweber-block-error a, .aweber-block-error a:hover {\n\tcolor: #fff !important;\n}\n", ""]);
 
 
 /***/ }),

@@ -84,8 +84,11 @@ table td {
 }
 .table-scroll {
 	min-height: 150px;
-	max-height: 350px;
+	max-height: 250px;
 	overflow-y: scroll;
+}
+.split-webform-list .table-scroll {
+    max-height: 350px;
     padding-right: 15px;
 }
 .split-webform-list th:nth-child(n+3), .split-webform-list td:nth-child(n+3),
@@ -130,26 +133,25 @@ a[type=button]:hover {
     background-color: #fff;
     color: #546a78;
 }
-.aweber-remove-connection-link {
-    color: #e80909;
-}
-.aweber-remove-connection-link:hover {
-    color: #e80909;
-}
 .aweber-body .list-dropdown {
 	position: absolute;
     top: 40px;
-    right: 20px;
-    width: 32%;
+    right: 0px;
+    width: 100%;
+    text-align: right;
+    margin-right: 20px;
+}
+.aweber-preview-form-link {
+    display: block;
+    min-width: 100px;
 }
 .aweber-signup {
 	position: absolute;
     top: 13px;
     right: 20px;
 }
-
 .aweber-body .list-dropdown select {
-	width: 65%;
+	width: 25%;
 }
 .aweber-marginl10{
 	margin-left: 10px;
@@ -182,7 +184,9 @@ a[type=button]:hover {
 #show-remove-connection p {
     margin: 0px;
 }
-
+.aweber-body .reauthorize-font{
+    font-size: 0.9375rem !important;
+}
 .aweber-body .list-inline {
     padding-left: 0;
     list-style: none;

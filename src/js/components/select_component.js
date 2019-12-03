@@ -16,12 +16,14 @@ export default class AWeberSelectClass extends Component {
             error: false,
             selectedShortCode: '',
             errorMessage: '',
+            errorClassName: '',
             message: 'Please wait loading the shortcodes.'
         };
 
         // Bind the ON change event.
         this.shortcodeSelected = this.shortcodeSelected.bind(this);
         this.saveClicked = this.saveClicked.bind(this);
+        this.createMarkup = this.createMarkup.bind(this);
     };
 
     componentDidMount() {
@@ -34,6 +36,7 @@ export default class AWeberSelectClass extends Component {
                         this.setState({
                             isLoaded: true,
                             error: true,
+                            errorClassName: 'aweber-block-error',
                             message: result.message
                         });
                     } else {
@@ -65,6 +68,7 @@ export default class AWeberSelectClass extends Component {
                         this.setState({
                             isLoaded: true,
                             error: false,
+                            errorClassName: '',
                             shortcodes: shortcodes
                         });
                     }
@@ -73,6 +77,7 @@ export default class AWeberSelectClass extends Component {
                     this.setState({
                         isLoaded: true,
                         error: true,
+                        errorClassName: '',
                         message: 'Something went wrong. Please try again.'
                     });
                 }
@@ -81,6 +86,7 @@ export default class AWeberSelectClass extends Component {
 
     shortcodeSelected(event)  {
         this.setState({
+            errorClassName: '',
             selectedShortCode: event.target.value
         });
     };
@@ -88,6 +94,7 @@ export default class AWeberSelectClass extends Component {
     saveClicked (event) {
         if (this.state.selectedShortCode === '') {
             this.setState({
+                errorClassName: '',
                 errorMessage: 'Please select the Sign Up Form'
             });
             return;
@@ -98,6 +105,11 @@ export default class AWeberSelectClass extends Component {
             selectedShortCode: this.state.selectedShortCode
         });
     };
+
+    createMarkup() {
+        // If the error occurred in the backend. the response comes in the HTML format. To render the HTML it, used dangerouslySetInnerHTML
+        return {__html: this.state.message};
+    }
 
     render() {
         if (this.state.isLoaded && !this.state.error) {
@@ -126,7 +138,7 @@ export default class AWeberSelectClass extends Component {
             );
         }
         return (
-            <p>{this.state.message}</p>
+            <div className={this.state.errorClassName} dangerouslySetInnerHTML={this.createMarkup()} />
         );
     };
 };
