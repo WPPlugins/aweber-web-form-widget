@@ -92,7 +92,7 @@ table td {
     padding-right: 15px;
 }
 .split-webform-list th:nth-child(n+3), .split-webform-list td:nth-child(n+3),
-.signup-webform-list th:nth-child(n+3), .signup-webform-list td:nth-child(n+3) {
+.signup-webform-list th:nth-child(n+4), .signup-webform-list td:nth-child(n+4) {
 	text-align: center;
 }
 a[type=button] {
