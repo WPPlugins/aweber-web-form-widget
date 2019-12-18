@@ -5,7 +5,7 @@ use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
 Plugin Name: AWeber for WordPress
 Plugin URI: http://www.aweber.com/faq/questions/588/How+Do+I+Use+AWeber%27s+Webform+Widget+for+Wordpress%3F
 Description: Add AWeber Sign Up Forms to your WordPress site
-Version: 3.1.1
+Version: 3.1.2
 Author: AWeber
 Author URI: http://www.aweber.com
 License: MIT
@@ -205,6 +205,19 @@ if (!function_exists('AWeberAdminFooterSettings')) {
     }
 }
 
+if (!function_exists('addAweberGoogleAnalyticsScripts')) {
+    function addAweberGoogleAnalyticsScripts() { ?>
+        <!-- AWeber Privacy Policy Link: https://www.aweber.com/privacy.htm -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=UA-1759093-26"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'UA-1759093-26');
+        </script><?
+    }
+}
+
 // Actions and filters.
 if (isset($aweber_webform_plugin)) {
     // Actions
@@ -237,6 +250,8 @@ if (isset($aweber_webform_plugin)) {
 
     if (isset($_GET['page']) && in_array($_GET['page'], array('aweber.php', 'aweber_web_form'))) {
         add_action('in_admin_header', array(&$aweber_webform_plugin, 'attachAWeberheader'));
+        // Add the Google analytics code only in the AWeber Wordpress Plugin pages.
+        add_action('admin_head', 'addAweberGoogleAnalyticsScripts');
     }
 }
 ?>

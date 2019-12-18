@@ -201,7 +201,7 @@
 
                 <?php if (!$authorize_success): ?>
                     <p class="aweber-signup"> Don't have an AWeber account? 
-                        <a target="_blank" type="button" href="https://www.aweber.com/account-signup.html" class="aweber-btn aweber-btn-success">Sign Up</a>
+                        <a target="_blank" type="button" href="https://aweber.com/order.htm?source=wordpressplugin" class="aweber-btn aweber-btn-success">Sign Up</a>
                     </p>
                 <?php endif; ?>
 
