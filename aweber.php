@@ -5,7 +5,7 @@ use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
 Plugin Name: AWeber for WordPress
 Plugin URI: http://www.aweber.com/faq/questions/588/How+Do+I+Use+AWeber%27s+Webform+Widget+for+Wordpress%3F
 Description: Add AWeber Sign Up Forms to your WordPress site
-Version: 3.1.4
+Version: 3.1.5
 Author: AWeber
 Author URI: http://www.aweber.com
 License: MIT
