@@ -220,7 +220,7 @@
                             <br><br>
                         <?php elseif(!empty(get_option('aweber_oauth_error'))): ?>
                             <label class="reauthorize-font">Please click here to reauthorize your account:</label><br/><br/>
-                            <a class="aweber-btn aweber-btn-primary" type="button" href="http://localhost:8888/wp-admin/admin.php?page=aweber.php&amp;reauth=true">Reauthorize</a>
+                            <a class="aweber-btn aweber-btn-primary" type="button" href="/wp-admin/admin.php?page=aweber.php&amp;reauth=true">Reauthorize</a>
                         <?php else: ?>
                             <h1>Let's Get Started</h1>
                             <?php
