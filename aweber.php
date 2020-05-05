@@ -5,7 +5,7 @@ use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
 Plugin Name: AWeber for WordPress
 Plugin URI: http://www.aweber.com/faq/questions/588/How+Do+I+Use+AWeber%27s+Webform+Widget+for+Wordpress%3F
 Description: Add AWeber Sign Up Forms to your WordPress site
-Version: 3.1.5
+Version: 4.0.0
 Author: AWeber
 Author URI: http://www.aweber.com
 License: MIT
@@ -182,6 +182,14 @@ if (!function_exists('addAWeberBlockToGutenbergEditor')) {
     }
 }
 
+if (!function_exists('registerAWeberElementorWidget')) {
+    function registerAWeberElementorWidget() {
+        require_once(dirname(__FILE__) . '/php/aweber_elementor_widget.php');
+
+        \Elementor\Plugin::instance()->widgets_manager->register_widget_type( new \Elementor\AWeberElementorWidget() );
+    }
+}
+ 
 // Update CSS within in Admin
 function load_admin_page_styles() {
     wp_enqueue_style( 'aweber_wp_admin_css', plugins_url('/src/css/aweber-plugin-styles.css', __FILE__), array(), '1.0.0');
@@ -240,6 +248,11 @@ if (isset($aweber_webform_plugin)) {
 
     // Add Block to Gutenberg editor
     add_action( 'init', 'addAWeberBlockToGutenbergEditor');
+
+    // Add AWeber Signup form to Elementor Widgets
+    if (in_array('elementor/elementor.php', apply_filters('active_plugins', get_option('active_plugins')))) {
+        add_action('elementor/widgets/widgets_registered', 'registerAWeberElementorWidget');
+    }
 
     add_action( 'admin_footer', 'AWeberAdminFooterSettings');
     
