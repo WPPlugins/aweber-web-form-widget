@@ -4,20 +4,20 @@ Donate link: http://www.aweber.com
 Tags: email, marketing, email marketing, webform, web, form, aweber, mailing list, API, newsletter
 Requires at least: 4.7
 Tested up to: 5.4
-Stable tag: 4.0.0
+Stable tag: 4.1.0
 Requires PHP: 5.6
 
-Easily grow your email list with AWeber. Embed sign up forms, add visitors to AWeber, built-in support for Elementor, and quickly track results. 
+Easily grow your email list with AWeber. Embed sign up forms, add visitors to AWeber, built-in support for Elementor Free & Pro, and quickly track results. 
 
 == Description ==
 
-NOW WITH ELEMENTOR SUPPORT!!!
+NOW WITH ELEMENTOR FREE & PRO SUPPORT!!!
 
 With this plugin from AWeber Communications, you can quickly and easily grow your email list by:
 
 1. Embedding great-looking AWeber sign up forms on your WordPress site.
 
-2. Easily embed sign up forms using Elementor.
+2. AWeber + Elementor creates a seamless sign up forms integration.
 
 3. Automatically adding visitors who fill out a sign up form on your WordPress site to your AWeber account. 
 
@@ -31,7 +31,7 @@ Here are a few of the ways this plugin can help you easily build and manage your
 
 * See where your sign up forms are being used on your website. Also, use our built-in button in WordPress's traditional editor or custom AWeber block in the Gutenberg editor.
 
-* Drag and drop AWeber sign up forms into your favorite Elementor landing page.
+* Drag and drop AWeber sign up forms into your favorite Elementor Free landing page. Elementor Pro users can connect existing Elementor forms to their AWeber account.
 
 * Track performance of your sign up forms to see how they're impacting your email list growth. You’ll learn what’s working and what’s not, so you can quickly optimize results.
 
@@ -63,10 +63,13 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 3. Add your sign up form to a WordPress widget area
 4. Connect the widget to your AWeber account
 5. Verify the health of the AWeber plugin
-6. AWeber sign up forms directly in the your editor.
-7. Easily add a sign up form in Elementor.
+6. AWeber sign up forms directly in the your editor
+7. Easily integrate with AWeber through Elementor Free and Elementor Pro.
 
 == Changelog =
+= 4.1.0 = 
+* Added support for Elementor Pro.
+
 = 4.0.0 =
 * Added support for Elementor.
 
@@ -241,6 +244,9 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 * Initial release.
 
 == Upgrade Notice ==
+= 4.1.0 = 
+* Update to receive Elementor Pro support!
+
 = 4.0.0 =
 * Update to receive Elementor support!
 

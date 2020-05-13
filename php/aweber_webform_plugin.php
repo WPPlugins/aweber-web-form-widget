@@ -313,7 +313,7 @@ class AWeberWebformPlugin {
         delete_option('aweber_oauth_error');
     }
 
-    function create_subscriber($email, $ip, $list_id, $name, $tags)
+    function create_subscriber($email, $ip, $list_id, $name, $tags, $custom_fields = null)
     {
         // Ignore the IP address if it looks malformed
         $ip = filter_var($ip, FILTER_VALIDATE_IP) or null;
@@ -322,17 +322,23 @@ class AWeberWebformPlugin {
         $tags = array_map('trim', $tags);
         $tags = json_encode($tags);
         $admin_options = get_option($this->adminOptionsName);
+        $subscriber = array(
+            'email' => $email,
+            'tags'  => $tags,
+            'ip_address' => $ip,
+            'update_existing'  => 'true',
+            'name' => $name,
+            'ad_tracking' => 'Wordpress'
+        );
+        if (!empty($custom_fields)) {
+            $subscriber['custom_fields'] = $custom_fields;
+        }
+
         try {
             $aweber = $this->_get_aweber_api($admin_options['consumer_key'], $admin_options['consumer_secret']);
             $account = $aweber->getAccount($admin_options['access_key'], $admin_options['access_secret']);
             $subs = $account->loadFromUrl('/accounts/' . $account->id . '/lists/' . $list_id . '/subscribers');
-            return $subs->create(array(
-                                    'email' => $email,
-                                    'tags'  => $tags,
-                                    'ip_address' => $ip,
-                                    'name' => $name,
-                                    'ad_tracking' => 'Wordpress',
-                                ));
+            return $subs->create($subscriber);
         } catch (AWeberAPIException $exc){
             #List ID was not in this account
             if ($exc->type === 'NotFoundError') {
@@ -693,7 +699,6 @@ class AWeberWebformPlugin {
 
                 $sign_up_forms = $account->getWebForms();
             } catch (AWeberException $e) {
-                $error_ = get_class($e);
                 $error_code  = $e->status;
                 $description = $e->getMessage();
                 if (stripos($description, 'labs.aweber.com') !== false) {
@@ -975,13 +980,13 @@ class AWeberWebformPlugin {
                 // Update the error in the tale.
                 update_option('aweber_oauth_error', $message);
                 if (stripos($message, 'expired timestamp') !== false) {
-                    $message = 'An unexpected error occured. 
-                        The clock time on your server doesn\'t appear to be the cuurent time.';
+                    $message = 'An unexpected error occurred. 
+                        The clock time on your server doesn\'t appear to be the current time.';
                 }
                 break;
             
             case '403':
-                $message = 'An unexpected error occured: (403) ' . $response_error_message;
+                $message = 'An unexpected error occurred: (403) ' . $response_error_message;
                 if (stripos($response_error_message, 'suspended') !== false || stripos($response_error_message, 'hold') !== false) {
                     $message = 'Your AWeber account is not active or temporarily suspended.';
                 } else if (stripos($response_error_message, 'at this time') !== false) {
@@ -991,11 +996,11 @@ class AWeberWebformPlugin {
                 break;
 
             default:
-                $message = "An unexpected error occured. (".$response_error_code.") " . $response_error_message;
+                $message = "An unexpected error occurred. (".$response_error_code.") " . $response_error_message;
                 if (empty($response_error_code) && stripos($response_error_message, 'Authorization code entered') !== false) {
                     $message = $response_error_message;
                 } else if (stripos($response_error_message, 'Connection time') !== false || stripos($response_error_message, 'http_request_failed') !== false) {
-                    $message = 'An unexpected error occured. Please check your internet connection and try again.';
+                    $message = 'An unexpected error occurred. Please check your internet connection and try again.';
                 }
                 break;
         }
@@ -1180,6 +1185,83 @@ class AWeberWebformPlugin {
         $this->_end_response();
     }
 
+    function getAWeberAccount($pluginAdminOptions){
+        $error_code = $description = '';
+        try {
+            $aweber = $this->_get_aweber_api($pluginAdminOptions['consumer_key'], $pluginAdminOptions['consumer_secret']);
+            $account = $aweber->getAccount($pluginAdminOptions['access_key'], $pluginAdminOptions['access_secret']);
+
+            // API is called, just to make sure that the connection with the AWeber exists.
+            $webforms = $account->getWebForms();
+        } catch (AWeberAPIException $e){
+            $description = $e->getMessage();
+            $error_code  = $e->status;
+            if (stripos($description, 'labs.aweber.com') !== false) {
+                $description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
+            }
+            $account = null;
+        } catch (\Exception $exc) {
+            $description = $exc->getMessage();
+            $account = null;
+        } catch (\Throwable $exc) {
+            $description = $exc->getMessage();
+            $account = null;
+        }
+
+        if (!$account) {
+            $message = 'Please reconnect your AWeber account.';
+            if ($error_code != '401') {
+                $message = $this->displayCustomErrorMessages($error_code, $description, 1);
+            }
+            return array('status' => 'error', 'message' => $message);
+        }
+        return array('account' => $account);
+    }
+
+    function getAweberLists() {
+        $response = array('status' => 'error', 'message' => 'Please reconnect your AWeber account.');
+
+        $pluginAdminOptions = get_option($this->adminOptionsName);
+        if(isset($pluginAdminOptions['access_key'])):
+            $response = $this->getAWeberAccount($pluginAdminOptions);
+            if (isset($response['account'])) {
+                $account = $response['account'];
+
+                $lists = array();
+                foreach ($account->lists as $list) {
+                    array_push($lists, array('list_id'  => $list->id, 'list_name' => $list->name));
+                }
+                $response = array('status' => 'success', 'lists' => $lists);
+            }
+        endif;
+
+        echo json_encode($response);
+        $this->_end_response();
+    }
+
+    function getAWeberCustomFields() {
+        $response = array('status' => 'error', 'message' => 'Please reconnect your AWeber account.');
+
+        $pluginAdminOptions = get_option($this->adminOptionsName);
+        if(isset($pluginAdminOptions['access_key'])):
+            $response = $this->getAWeberAccount($pluginAdminOptions);
+            if (isset($response['account'])) {
+                $account = $response['account'];
+                $fields = array();
+                
+                $custom_field_url = '/accounts/' . $account->id . '/lists/' . $_GET['list_id'] . '/custom_fields';
+                $custom_fields = $account->loadFromUrl($custom_field_url);
+                foreach ($custom_fields->data['entries'] as $field) {
+                    array_push($fields, $field['name']);
+                }
+                $response = array('status' => 'success', 'custom_fields' => $fields);
+            }
+        endif;
+
+        echo json_encode($response);
+        $this->_end_response();
+    }
+
     function aweberShortcodeHandler($attr) {
         if (empty($attr['formid'])) {
             return "Form Id not found. Please copy paste the correct shortcode text.";
@@ -1219,7 +1301,7 @@ class AWeberWebformPlugin {
             try{
                 $options = $this->getFormSnippet($account, $options);
             } catch (AWeberAPIException $e) {
-                return "AWeber Exception Occured: " . $e->type;
+                return "AWeber Exception Occurred: " . $e->type;
             }
             update_option($option_name, $options);
         }

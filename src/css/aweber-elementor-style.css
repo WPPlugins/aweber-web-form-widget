@@ -28,3 +28,10 @@
 .aw-logo:before {
   content: "\e900";
 }
+
+[class*=" elementor-control-aweber_form_custom_dynamic_field_"] .elementor-control-title {
+  white-space: nowrap;
+  width: 42%;
+  overflow: hidden;
+  text-overflow: ellipsis; 
+}

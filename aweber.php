@@ -5,7 +5,7 @@ use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
 Plugin Name: AWeber for WordPress
 Plugin URI: http://www.aweber.com/faq/questions/588/How+Do+I+Use+AWeber%27s+Webform+Widget+for+Wordpress%3F
 Description: Add AWeber Sign Up Forms to your WordPress site
-Version: 4.0.0
+Version: 4.1.0
 Author: AWeber
 Author URI: http://www.aweber.com
 License: MIT
@@ -189,6 +189,16 @@ if (!function_exists('registerAWeberElementorWidget')) {
         \Elementor\Plugin::instance()->widgets_manager->register_widget_type( new \Elementor\AWeberElementorWidget() );
     }
 }
+
+if (!function_exists('registerAWeberFormAction')) {
+    function registerAWeberFormAction() {
+        require_once(dirname(__FILE__) . '/php/aweber_elementor_form_action.php');
+        
+        $aweber_action = new AWeberElementorFormAction();
+
+        \ElementorPro\Plugin::instance()->modules_manager->get_modules( 'forms' )->add_form_action( $aweber_action->get_name(), $aweber_action );
+    }
+}
  
 // Update CSS within in Admin
 function load_admin_page_styles() {
@@ -252,6 +262,12 @@ if (isset($aweber_webform_plugin)) {
     // Add AWeber Signup form to Elementor Widgets
     if (in_array('elementor/elementor.php', apply_filters('active_plugins', get_option('active_plugins')))) {
         add_action('elementor/widgets/widgets_registered', 'registerAWeberElementorWidget');
+        // Register AWeber for Custom Form Action
+        add_action('elementor_pro/init', 'registerAWeberFormAction');
+        // Register the Ajax call to get the lists
+        add_action('wp_ajax_get_aweber_lists', array(&$aweber_webform_plugin, 'getAweberLists' ));
+        // Register the Ajax call to get the lists
+        add_action('wp_ajax_get_aweber_custom_fields', array(&$aweber_webform_plugin, 'getAWeberCustomFields'));
     }
 
     add_action( 'admin_footer', 'AWeberAdminFooterSettings');
