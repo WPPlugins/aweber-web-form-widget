@@ -4,7 +4,7 @@ Donate link: http://www.aweber.com
 Tags: email, marketing, email marketing, webform, web, form, aweber, mailing list, API, newsletter
 Requires at least: 4.7
 Tested up to: 5.4
-Stable tag: 4.1.0
+Stable tag: 4.1.1
 Requires PHP: 5.6
 
 Easily grow your email list with AWeber. Embed sign up forms, add visitors to AWeber, built-in support for Elementor Free & Pro, and quickly track results. 
@@ -67,6 +67,10 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 7. Easily integrate with AWeber through Elementor Free and Elementor Pro.
 
 == Changelog =
+= 4.1.1 =
+* Update Logo for plugin
+* Bug fix for selecting short code in the Classic editor.
+
 = 4.1.0 = 
 * Added support for Elementor Pro.
 

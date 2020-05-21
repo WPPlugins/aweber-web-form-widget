@@ -33,7 +33,9 @@
 						return false;
 					}
 
-					var optgrp_html = '<select style="width:100%;border:1px solid #ccc;" id="aweber-opt-group-select"><optgroup label="'+ escape_html_char(response.short_codes[0].list_name) +'">';
+                    var optgrp_html = `<select style="width:100%;border:1px solid #ccc;" id="aweber-opt-group-select">
+                                       <option disabled="disabled" selected="selected">Please select a Sign Up Form</option>
+                                       <optgroup label="${escape_html_char(response.short_codes[0].list_name)}">`;
 					var current_list_id = response.short_codes[0].list_id;
 					jQuery.each(response.short_codes, function(key,value){
 						if (current_list_id != value.list_id) {

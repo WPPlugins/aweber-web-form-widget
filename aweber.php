@@ -5,7 +5,7 @@ use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
 Plugin Name: AWeber for WordPress
 Plugin URI: http://www.aweber.com/faq/questions/588/How+Do+I+Use+AWeber%27s+Webform+Widget+for+Wordpress%3F
 Description: Add AWeber Sign Up Forms to your WordPress site
-Version: 4.1.0
+Version: 4.1.1
 Author: AWeber
 Author URI: http://www.aweber.com
 License: MIT
@@ -69,15 +69,15 @@ if (!function_exists('AWeberFormsWidgetController_ap')) {
         }
 
         // Create AWeber top menu.
-        add_menu_page('AWeber Web Form', 'AWeber', 'manage_options', 'aweber.php', 
+        add_menu_page('AWeber Web Form', 'AWeber', 'manage_options', 'aweber.php',
             array(&$aweber_webform_plugin, 'printAdminPage'), plugins_url('AWeber_white_logo.png', __FILE__), 30);
 
         // Create AWeber Settings Options.
-        add_submenu_page('aweber.php', 'Settings', 'Settings', 'manage_options', 
+        add_submenu_page('aweber.php', 'Settings', 'Settings', 'manage_options',
             'aweber.php', array(&$aweber_webform_plugin, 'printAdminPage'));
 
         // Create AWeber 'Forms' sub menu
-        add_submenu_page('aweber.php', 'Forms', 'Forms', 'manage_options', 'aweber_web_form', 
+        add_submenu_page('aweber.php', 'Forms', 'Forms', 'manage_options', 'aweber_web_form',
             array(&$aweber_webform_plugin, 'printSignupInfo'));
     }
 }
@@ -193,13 +193,13 @@ if (!function_exists('registerAWeberElementorWidget')) {
 if (!function_exists('registerAWeberFormAction')) {
     function registerAWeberFormAction() {
         require_once(dirname(__FILE__) . '/php/aweber_elementor_form_action.php');
-        
+
         $aweber_action = new AWeberElementorFormAction();
 
         \ElementorPro\Plugin::instance()->modules_manager->get_modules( 'forms' )->add_form_action( $aweber_action->get_name(), $aweber_action );
     }
 }
- 
+
 // Update CSS within in Admin
 function load_admin_page_styles() {
     wp_enqueue_style( 'aweber_wp_admin_css', plugins_url('/src/css/aweber-plugin-styles.css', __FILE__), array(), '1.0.0');
@@ -271,7 +271,7 @@ if (isset($aweber_webform_plugin)) {
     }
 
     add_action( 'admin_footer', 'AWeberAdminFooterSettings');
-    
+
     // Triggers teh AWeber ShortCode.
     add_shortcode('aweber', array(&$aweber_webform_plugin, 'aweberShortcodeHandler'));
 
