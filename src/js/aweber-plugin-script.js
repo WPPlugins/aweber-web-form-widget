@@ -13,17 +13,24 @@ jQuery(document).on('change', '.AWeberWebformPluginWidgetOptions-list', function
 
 	var record_type = jQuery(this).attr('data-type');
 	var selector = '.signup-webform-list';
+	var action = 'get_signup_webforms';
+	var message = 'Please wait while the Sign Up Forms for your list are retrieved.';
 	if (record_type == 'split-test') {
 		selector = '.split-webform-list';
+		message = 'Please wait while the split test Forms for your list are retrieved.';
+	} else if (record_type == 'landing_pages') {
+		action  = 'get_landing_pages';
+		selector = '.landing-pages-list';
+		message = 'Please wait while the landing pages for your list are retrieved.';
 	}
 
 	var data = {
-		'action': 'get_signup_webforms',
+		'action': action,
 		'type'	: record_type,
 		'list_id': list_id
 	};
 
-	jQuery(selector).html('Please wait while the Sign Up Forms for your list are retrieved.');
+	jQuery(selector).html(message);
 	
 	// since 2.8 ajaxurl is always defined in the admin header and points to admin-ajax.php
 	jQuery.getJSON(ajaxurl, data, function(response){
@@ -34,6 +41,7 @@ jQuery(document).on('change', '.AWeberWebformPluginWidgetOptions-list', function
 
 				// Remove the Forms Sub menu.
 				jQuery('#toplevel_page_aweber .wp-submenu > li :contains(Form)').parent().remove();
+				jQuery('#toplevel_page_aweber .wp-submenu > li :contains(Landing)').parent().remove();
 
 				// After 5 seconds the user will be redirected to the Settins page.
 				setTimeout(function(){
@@ -61,7 +69,7 @@ jQuery(document).on('change', '.AWeberWebformPluginWidgetOptions-list', function
 					 	</tr>\
 					</thead>\
 					<tbody>';
-			jQuery.each(response.webforms, function(key, value) {
+			jQuery.each(response.data, function(key, value) {
 				web_forms += '<tr>\
 			   		<td>' + value.name + ' <a target="_blank" class="aweber-preview-form-link" href="'+value.preview_form+'">(Preview Form)</a></td>\
 			   		<td>' + value.shortcode +'</td>\
@@ -75,7 +83,7 @@ jQuery(document).on('change', '.AWeberWebformPluginWidgetOptions-list', function
 			});
 			web_forms += '</tbody></table>';
 		} else if(record_type == 'split-test') {
-			jQuery.each(response.webforms, function(key, value) {
+			jQuery.each(response.data, function(key, value) {
 				web_forms += '<div>\
 				    <div class="aweber-fleft">\
 				    	<h2><b>'+ value.test_name + '</b></h2>\
@@ -113,11 +121,282 @@ jQuery(document).on('change', '.AWeberWebformPluginWidgetOptions-list', function
 				});
 				web_forms += '</tbody></table>';
 			});
+		} else if (record_type == 'landing_pages') {
+			web_forms += '<table id="landing-pages" class="aweber-forms-table">\
+					<thead>\
+					 	<tr>\
+					    	<th>Name</th>\
+					    	<th>Publish Date</th>\
+					    	<th>Link/Resync Date</th>\
+					    	<th>Page Title</th>\
+					    	<th>Page Path</th>\
+					    	<th>Action</th>\
+					 	</tr>\
+					</thead>\
+					<tbody>';
+			jQuery.each(response.data, function(key, value) {
+				link_btn = '';
+				sync_btn = '';
+				unlink_btn = '';
+				if (value.post_id == 0) {
+					link_btn = '<button class="aweber-btn aweber-btn-success aweber-link">Link</button>';
+				} else {
+					sync_btn = '<button class="aweber-btn aweber-btn-primary aweber-resync">Resync</button>';
+					unlink_btn = '<button class="aweber-btn aweber-btn-danger aweber-unlink">Unlink</button>';
+				}
+				path = value.page_path;
+				if (value.page_path != '-') {
+					path = '<a target="_blank" href="'+value.page_link+'">' + value.page_path + '</a>';
+				}
+				web_forms += '<tr data-post_id="' + value.post_id + '" data-landing_page_id="' + value.id + '">\
+			   		<td>' + value.name + ' <a target="_blank" class="aweber-preview-form-link" href="'+value.preview+'">(Preview)</a></td>\
+			   		<td>' + value.published_date +'</td>\
+			   		<td>' + value.link_date + '</td>\
+					<td>' + value.page_title + '</td>\
+					<td>' + path + '</td>\
+					<td class="aw-btn-group">' + link_btn + sync_btn + unlink_btn + '</td>\
+				</tr>';
+			});
+			web_forms += '</tbody></table>';
 		}
 		web_forms += '</div>';
 		jQuery(selector).html(web_forms);
 	}).fail(function(data) {
 		jQuery(selector).html('<p>An unexpected error occured. Please check your internet connection and try again</p>');
+	});
+});
+
+function populate_pages() {
+	jQuery.getJSON(ajaxurl, {'action': 'get_wordpress_pages'}, function(response){
+		pages = '';
+		jQuery.each(response.pages, function(key, value) {
+			link_btn = 'Already Linked';
+			if (value.linked == '0') {
+				link_btn = '<button data-post_id="'+value.post_id+'" \
+								class="aweber-btn aweber-btn-success aweber-link-page">Link this page</button>';
+			}
+
+			pages += '<tr>\
+		   		<td>' + value.name + '</td>\
+		   		<td>' + value.path +'</td>\
+				<td class="aw-btn-group">' + link_btn + '</td>\
+			</tr>';
+		});
+		if (response.pages.length == 0) {
+			pages = '<tr><td colspan="3">No Wordpress pages found.</td></tr>';
+		}
+		jQuery('#show-wordpress-pages .aweber-forms-table').find('tbody').html(pages);
+	});
+}
+
+jQuery(document).on('click', '.aweber-link', function() {
+	jQuery('#show-wordpress-pages').show();
+	let landing_page_id = jQuery(this).parents('tr').attr('data-landing_page_id');
+	let $td = jQuery(this).parent();
+	let $tr = jQuery(this).parents('tr');
+
+	jQuery('.aweber-create-page').removeAttr('disabled');
+	jQuery('.aweber-create-page').text('Create New Page and Link');
+	jQuery('.aweber-form-text').val('');
+
+	jQuery('#landing_page_id').val(landing_page_id);
+	jQuery('#landing_page_id').attr('data-tr', $tr.index());
+
+	pages = '<tr><td colspan="3">Fetching wordpress pages...</td></tr>';
+	jQuery('#show-wordpress-pages .aweber-forms-table').find('tbody').html(pages);
+
+	populate_pages();
+
+	jQuery(document).off('click', '.aweber-link-page');
+	jQuery(document).on('click', '.aweber-link-page', function() {
+		let post_id = jQuery(this).attr('data-post_id');
+		let $this = jQuery(this).parent();
+		let $btn = jQuery(this);
+
+		jQuery.ajax({
+			type: "POST",
+			url: ajaxurl,
+			dataType: 'json',
+			data: {
+				'action': 'aweber_link_page',
+				'post_id': post_id,
+				'landing_page_id': landing_page_id
+			},
+			beforeSend: function() {
+				$btn.text('Linking...');
+				$btn.attr('disabled', 'disabled');
+			},
+			success: function(data){
+				if (data.status == 'success') {
+					jQuery('#show-wordpress-pages').hide();
+
+					link_btn = '\
+						<button class="aweber-btn aweber-btn-primary aweber-resync">Resync</button>\
+						<button class="aweber-btn aweber-btn-danger aweber-unlink">Unlink</button>';
+					$td.html(link_btn);
+					path = '<a target="_blank" href="'+data.page.page_link+'">' + data.page.page_path + '</a>';
+					
+					$tr.find("td:eq(2)").html(data.page.synced_on);
+					$tr.find("td:eq(3)").html(data.page.page_title);
+					$tr.find("td:eq(4)").html(path);
+					$tr.attr('data-post_id', data.page.post_id);
+				} else {
+					$td.html(data.message);
+				}
+			},
+			error: function(XMLHttpRequest, textStatus, errorThrown) {
+				$td.find("td:eq(5)").html("An unexpected error occured. Please check your\
+			 		internet connection and try again");
+			}
+		});
+	});
+});
+
+jQuery(document).on('click', '.aweber-unlink', function() {
+	let $td = jQuery(this).parent();
+	let $tr = jQuery(this).parents('tr');
+	let $btn = jQuery(this);
+
+	let landing_page_id = $tr.attr('data-landing_page_id');
+	let post_id = $tr.attr('data-post_id');
+
+	jQuery.ajax({
+		type: "POST",
+		url: ajaxurl,
+		data: {
+			'action': 'aweber_unlink_page',
+			'post_id': post_id,
+			'landing_page_id': landing_page_id
+		},
+		beforeSend: function() {
+			$btn.attr('disabled', 'disabled');
+		},
+ 		success: function(data){
+			link_btn = '<button class="aweber-btn aweber-btn-success aweber-link">Link</button>';
+			$td.html(link_btn);
+			$tr.find("td:eq(2)").html('NA');
+			$tr.find("td:eq(3)").html('-');
+			$tr.find("td:eq(4)").html('-');
+			$tr.attr('data-post_id', 0);
+		},
+		error: function(XMLHttpRequest, textStatus, errorThrown) {
+			$tr.find("td:eq(5)").html("An unexpected error occured. Please check your\
+			 		internet connection and try again");
+		}
+	});
+});
+
+jQuery(document).on('click', '.aweber-resync', function() {
+	let $td = jQuery(this).parent();
+	let $tr = jQuery(this).parents('tr');
+	let $btn = jQuery(this);
+
+	let landing_page_id = $tr.attr('data-landing_page_id');
+	let post_id = $tr.attr('data-post_id');
+
+	jQuery.ajax({
+		type: "POST",
+		url: ajaxurl,
+		dataType: 'json',
+		data: {
+			'action': 'aweber_link_page',
+			'post_id': post_id,
+			'landing_page_id': landing_page_id
+		},
+		beforeSend: function() {
+			$btn.text('Resyncing...');
+			$btn.attr('disabled', 'disabled');
+		},
+		success: function(data){
+			$btn.removeAttr('disabled');
+			$btn.text('Resync');
+
+			$tr.find("td:eq(2)").html(data.page.synced_on);
+		},
+		error: function(XMLHttpRequest, textStatus, errorThrown) {
+			$tr.find("td:eq(5)").html("An unexpected error occured. Please check your\
+			 		internet connection and try again");
+		}
+	});
+});
+
+jQuery(document).on('keyup', '.aweber-form-text', function (e) {
+	if (e.keyCode === 13) {
+		jQuery('.aweber-create-page').click();
+	}
+});
+
+// Auto-popoulate the Page Path field
+// Cast to lowercase and replace spaces w/ dashes
+jQuery(document).on('keyup', '.aweber-page-name', function (e) {
+	let page_name = jQuery('.aweber-page-name').val();
+	let page_path = page_name.toLowerCase().replace(/ /g, '-');
+	jQuery('.aweber-page-path').val(page_path);
+});
+
+jQuery(document).on('click', '.aweber-create-page', function() {
+	let page_name = jQuery('.aweber-page-name').val();
+	let page_path = jQuery('.aweber-page-path').val();
+	let $btn = jQuery(this);
+
+	if (page_name.trim().length == 0) {
+		jQuery('.aweber-page-name').css({'border': '1px solid rgb(228, 29, 29)'});
+		return false;
+	} else {
+		jQuery('.aweber-page-name').removeAttr('style');
+	}
+
+	if (page_path.trim().length == 0) {
+		jQuery('.aweber-page-path').css({'border': '1px solid rgb(228, 29, 29)'});
+		return false;
+	} else {
+		jQuery('.aweber-page-path').removeAttr('style');
+	}
+
+	data = {
+		'action': 'aweber_create_page',
+		'landing_page_id': jQuery('#landing_page_id').val(),
+		'page_name': page_name,
+		'page_path': page_path
+	};
+	jQuery.ajax({
+		type: "POST",
+		url: ajaxurl,
+		dataType: 'json',
+		data: data,
+		beforeSend: function() {
+			$btn.text('Creating page and linking...');
+			$btn.attr('disabled', 'disabled');
+		},
+		success: function(data){
+			if (data.status == 'success') {
+				jQuery('#show-wordpress-pages').hide();
+				let tr_count = jQuery('#landing_page_id').attr('data-tr');
+				$tr = jQuery('#landing-pages tbody tr').eq(tr_count);
+
+				link_btn = '\
+					<button class="aweber-btn aweber-btn-primary aweber-resync">Resync</button>\
+					<button class="aweber-btn aweber-btn-danger aweber-unlink">Unlink</button>';
+				path = '<a target="_blank" href="'+data.page.page_link+'">' + data.page.page_path + '</a>';
+				$tr.find("td:eq(5)").html(link_btn);
+				$tr.find("td:eq(2)").html(data.page.synced_on);
+				$tr.find("td:eq(3)").html(data.page.page_title);
+				$tr.find("td:eq(4)").html(path);
+				$tr.attr('data-post_id', data.page.post_id);
+			} else {
+				jQuery('<p>'+data.message+'</p>').insertAfter('#wordpress-create-page');
+			}
+
+			$btn.removeAttr('disabled');
+			$btn.text('Create New Page and Link');
+		},
+		error: function(XMLHttpRequest, textStatus, errorThrown) {
+			jQuery('<p>An unexpected error occured. Please check your\
+			 		internet connection and try again</p>').insertAfter('#wordpress-create-page');
+
+			$btn.removeAttr('disabled');
+			$btn.text('Create New Page and Link');
+		}
 	});
 });
 

@@ -28,6 +28,7 @@ function aweber_webform_uninstall_options() {
         'AWeberWebformPluginWidgetOptions',
         'aweber_webform_oauth_id',
         'aweber_webform_oauth_removed',
+        'aweber_landing_page_links',
     );
     foreach ($options as $option) {
         delete_option($option);

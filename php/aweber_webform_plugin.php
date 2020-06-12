@@ -52,6 +52,7 @@ class AWeberWebformPlugin {
             'webform',
             'form_snippet',
             'selected_signup_form_list_id',
+            'selected_landing_page_list_id',
             'selected_split_test_form_list_id',
         );
         foreach ($keys as $key) {
@@ -68,7 +69,7 @@ class AWeberWebformPlugin {
             'aweber_comment_subscriber_tags'    => '',
             'aweber_add_analytics_checkbox' => 'OFF',
             'aweber_analytics_src'  => null,
-            'create_sub_comment_ids' => array(),
+            'create_sub_comment_ids' => array()
         );
         foreach ($keys as $key => $value) {
             if (!isset($options[$key]) or ($options[$key] == null))
@@ -514,6 +515,10 @@ class AWeberWebformPlugin {
         require_once(dirname(__FILE__) . '/aweber_track_signup_form.php');
     }
 
+    public function showLandingPage() {
+        require_once(dirname(__FILE__) . '/aweber_landing_page.php');
+    }
+
     function printSystemInfo () {
         $options = get_option($this->adminOptionsName);
         require_once(dirname(__FILE__) . '/aweber_system_info.php');
@@ -678,6 +683,200 @@ class AWeberWebformPlugin {
         return $shortcodes;
     }
 
+    public function createWordpressPage() {
+        // Create post object
+        $my_post = array(
+            'post_title'    => wp_strip_all_tags( $_POST['page_name'] ),
+            'post_status'   => 'publish',
+            'post_name'     => sanitize_title_with_dashes($_POST['page_path']),
+            'post_type'     => 'page',
+            'page_template' => 'aweber_landing_page',
+        );
+        // Insert the post into the database
+        $post_id = wp_insert_post( $my_post );
+        if (is_wp_error($post_id)) {
+            $response = array(
+                'status'  => 'error',
+                'message' => $post_id->get_error_message()
+            );
+        } else {
+            $response = $this->loadLandingPageContent($post_id);
+        }
+        echo json_encode($response);
+        $this->_end_response();
+    }
+
+    private function isLinkedToPost($post_id) {
+        $links = get_option('aweber_landing_page_links');
+        if (empty($links))
+            return False;
+        if (array_search($post_id, array_column($links, 'post_id')) !== False) {
+            return True;
+        }
+        return False;
+    }
+
+    public function getWordpressPages() {
+        $pages = array();
+        foreach(get_pages(array('sort_order' => 'DESC', 'sort_column'  => 'post_date')) as $page) {
+            if (!empty($page->post_title) && !empty($page->post_name)) {
+                array_push($pages, array(
+                    'post_id'=> $page->ID,
+                    'name'  => $page->post_title,
+                    'path'  => '/' . $page->post_name,
+                    'linked'=> $this->isLinkedToPost($page->ID)
+                ));
+            }
+        }
+        echo json_encode(array('pages' => $pages));
+        $this->_end_response(); 
+    }
+
+    private function link_post_page($landing_page_id, $post_id) {
+        $links = get_option('aweber_landing_page_links');
+        if (empty($links))
+            $links = array(); 
+        $links[$landing_page_id] = array(
+            'post_id'   => $post_id,
+            'synced_on' => date('Y-m-d H:i:s'),
+        );
+        update_option('aweber_landing_page_links', $links);
+    }
+
+    private function get_linked_post($landing_page_id) {
+        $links = get_option('aweber_landing_page_links');
+        if (isset($links[$landing_page_id])) {
+            $page = get_post($links[$landing_page_id]['post_id']);
+            if ($page) {
+                return array(
+                    'post_id'  => $page->ID,
+                    'synced_on' => date('D, M j, Y, g:i A T', strtotime($links[$landing_page_id]['synced_on'])),
+                    'page_path' => '/' . $page->post_name,
+                    'page_title' => $page->post_title,
+                    'page_link' => get_permalink($page->ID)
+                );
+            }
+        }
+        return False;
+    }
+
+    private function update_page_data($landing_page_id, $post_id, $content) {
+        $post = wp_update_post(array('ID' => $post_id, 'post_content'  => $content, 'page_template' => 'aweber_landing_page'));
+        if (is_wp_error($post)) {
+            $response = array(
+                'status'  => 'error',
+                'message' => $post->get_error_message()
+            );
+        } else {
+            $this->link_post_page($landing_page_id, $post_id);
+            $response = array(
+                'status' => 'success',
+                'page' => $this->get_linked_post($landing_page_id)
+            );
+        }
+        return $response;
+    }
+
+    public function getAWeberLandingpages() {
+        $list_id = $_GET['list_id'];
+
+        if (empty($list_id)) {
+            echo json_encode(array('status' => 'error', 'message' => 'list id not found in the request.'));
+            $this->_end_response();
+        }
+
+        $pluginAdminOptions = get_option($this->adminOptionsName);
+        $options = get_option($this->widgetOptionsName);
+        if(isset($pluginAdminOptions['access_key'])):
+            $response = $this->getAWeberAccount($pluginAdminOptions);
+            if (isset($response['account'])) {
+                $account = $response['account'];
+
+                $page_url = '/accounts/' . $account->id . '/lists/' . $list_id . '/landing_pages';
+                $landing_pages = $account->loadFromUrl($page_url);
+
+                $pages = array();
+                foreach ($landing_pages->data['entries'] as $page) {
+                    if ($page['status'] == 'published') {
+                        $row = array(
+                            'id'    => $page['id'],
+                            'name'  => $page['name'],
+                            'preview'   => $page['published_url'],
+                            'published_date'  => date('D, M j, Y, g:i A T', strtotime($page['published_at'])),
+                            'link_date' => 'NA',
+                            'post_id'   => 0,
+                            'page_title'=> '-',
+                            'page_path' => '-',
+                            'page_link' => '#'
+                        );
+                        $post = $this->get_linked_post($page['id']);
+                        if ($post) {
+                            $row['post_id'] = $post['post_id'];
+                            $row['link_date'] = $post['synced_on'];
+                            $row['page_title'] = $post['page_title'];
+                            $row['page_path'] = $post['page_path'];
+                            $row['page_link'] = get_permalink($post['post_id']);
+                        }
+                        array_push($pages, $row);
+                    }
+                }
+                if (empty($pages)):
+                    $response = array('status' => 'error', 'message' => 'You do not have any landing pages for the selected list.');
+                else:
+                    $response = array('status' => 'success', 'data' => $pages);
+                endif;
+
+                $options['selected_landing_page_list_id'] = $list_id;
+                update_option($this->widgetOptionsName, $options);
+            }
+        endif;
+
+        echo json_encode($response);
+        $this->_end_response();
+    }
+
+    public function loadLandingPageContent($post_id = NULL) {
+        if (empty($post_id)) {
+            $post_id = $_POST['post_id'];
+        }
+        $landing_page_id = $_POST['landing_page_id'];
+
+        $pluginAdminOptions = get_option($this->adminOptionsName);
+        $options = get_option($this->widgetOptionsName);
+        if(isset($pluginAdminOptions['access_key'])):
+            $response = $this->getAWeberAccount($pluginAdminOptions);
+            if (isset($response['account'])) {
+                $account = $response['account'];
+
+                $list_id = $options['selected_landing_page_list_id'];
+                $landing_page_url = '/accounts/' . $account->id . '/lists/' . $list_id . '/landing_pages/'.$landing_page_id;
+                $landing_page_content = $account->loadFromUrl($landing_page_url);
+
+                $content = $landing_page_content->data['published_html'];
+                $content = preg_replace("/[\r\n\t]+/", "", $content);
+                $response = $this->update_page_data($landing_page_id, $post_id, $content);
+            }
+        endif;
+        echo json_encode($response);
+        $this->_end_response();
+    }
+
+    public function unLinklandingPage() {
+        $post_id = $_POST['post_id'];
+        $landing_page_id = $_POST['landing_page_id'];
+
+        $links = get_option('aweber_landing_page_links');
+        if (isset($links[$landing_page_id])) {
+            $response = $this->update_page_data($landing_page_id, $post_id, '');
+            if ($response['status'] == 'success') {
+                unset($links[$landing_page_id]);
+                update_option('aweber_landing_page_links', $links);
+            }
+        }
+        echo json_encode($response);
+        $this->_end_response();
+    }
+    
     function getSignupWebformsList() {
         $list_id = $_GET['list_id'];
         $type    = $_GET['type'];
@@ -842,7 +1041,7 @@ class AWeberWebformPlugin {
             if (empty($list_web_forms)):
                 $response = array('status' => 'error', 'message' => 'You do not have any Sign Up Forms for the selected list.');
             else:
-                $response = array('status' => 'success', 'webforms' => $list_web_forms);
+                $response = array('status' => 'success', 'data' => $list_web_forms);
             endif;
         else:
             $response = array('status' => 'error', 'message' =>  'Your connection with AWeber got closed. Please reconnect.');

@@ -4,10 +4,10 @@ Donate link: http://www.aweber.com
 Tags: email, marketing, email marketing, webform, web, form, aweber, mailing list, API, newsletter
 Requires at least: 4.7
 Tested up to: 5.4
-Stable tag: 4.1.1
+Stable tag: 5.0.0
 Requires PHP: 5.6
 
-Easily grow your email list with AWeber. Embed sign up forms, add visitors to AWeber, built-in support for Elementor Free & Pro, and quickly track results. 
+Easily grow your email list with AWeber. Embed landing pages & sign up forms, add visitors, support for Elementor Free & Pro, and quickly track results. 
 
 == Description ==
 
@@ -15,7 +15,7 @@ NOW WITH ELEMENTOR FREE & PRO SUPPORT!!!
 
 With this plugin from AWeber Communications, you can quickly and easily grow your email list by:
 
-1. Embedding great-looking AWeber sign up forms on your WordPress site.
+1. Embedding great-looking AWeber landing pages & sign up forms on your WordPress site.
 
 2. AWeber + Elementor creates a seamless sign up forms integration.
 
@@ -27,13 +27,13 @@ With this plugin from AWeber Communications, you can quickly and easily grow you
 
 Here are a few of the ways this plugin can help you easily build and manage your email list and accelerate the growth of your business:  
 
-* Increase your number of email subscribers immediately. Quickly add an existing AWeber sign up form anywhere on your WordPress website via widget or shortcode.
+* Increase your number of email subscribers immediately. Quickly add existing AWeber landing pages and sign up forms anywhere on your WordPress website. 
 
 * See where your sign up forms are being used on your website. Also, use our built-in button in WordPress's traditional editor or custom AWeber block in the Gutenberg editor.
 
 * Drag and drop AWeber sign up forms into your favorite Elementor Free landing page. Elementor Pro users can connect existing Elementor forms to their AWeber account.
 
-* Track performance of your sign up forms to see how they're impacting your email list growth. You’ll learn what’s working and what’s not, so you can quickly optimize results.
+* Track performance of your sign up forms to see how they're impacting your email list growth. You'll learn what's working and what's not, so you can quickly optimize results.
 
 * Automatically add new commenters and accounts from your WordPress site to AWeber. Then, continue to engage and connect with your WP visitors by targeting specific segments of your audience based on their interests and traits, as well as the actions they take inside your emails or on your website using AWeber.
 
@@ -41,7 +41,7 @@ Here are a few of the ways this plugin can help you easily build and manage your
 
 
 #### Questions?
-Please [consult our knowledge base for a step-by-step walkthrough](https://help.aweber.com/hc/en-us/articles/204027976-How-Do-I-Use-AWeber-s-Webform-Widget-For-Wordpress- "consult our knowledge base for a step-by-step walkthrough") of how to install AWeber’s WordPress plugin.
+Please [consult our knowledge base for a step-by-step walkthrough](https://help.aweber.com/hc/en-us/articles/204027976-How-Do-I-Use-AWeber-s-Webform-Widget-For-Wordpress- "consult our knowledge base for a step-by-step walkthrough") of how to install AWeber's WordPress plugin.
 
 Call, chat, or email our friendly experts! The [award-winning AWeber Customer Solutions team](https://www.aweber.com/contact-us.htm "award-winning AWeber Customer Solutions team") is available 24/7 from our Pennsylvania HQ to help you with any plugin problems or questions.
 
@@ -50,7 +50,7 @@ For more than 20 years, AWeber has been a market leader helping over 1,000,000 e
 
 == Installation ==
 
-Please [consult our knowledge base for a step-by-step walkthrough](https://help.aweber.com/hc/en-us/articles/204027976-How-Do-I-Use-AWeber-s-Webform-Widget-For-Wordpress- "consult our knowledge base for a step-by-step walkthrough") of how to install AWeber’s WordPress plugin.
+Please [consult our knowledge base for a step-by-step walkthrough](https://help.aweber.com/hc/en-us/articles/204027976-How-Do-I-Use-AWeber-s-Webform-Widget-For-Wordpress- "consult our knowledge base for a step-by-step walkthrough") of how to install AWeber's WordPress plugin.
 
 Call, chat, or email our friendly experts! The [award-winning AWeber Customer Solutions team](https://www.aweber.com/contact-us.htm "award-winning AWeber Customer Solutions team") is available 24/7 from our Pennsylvania HQ to help you with any plugin problems or questions.
 
@@ -58,15 +58,18 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 
 == Screenshots ==
 
-1. View the performance of your sign up forms
-2. Add new users and commenters to your AWeber account
-3. Add your sign up form to a WordPress widget area
-4. Connect the widget to your AWeber account
-5. Verify the health of the AWeber plugin
+1. Quickly add AWeber Landing Pages to your WordPress website.
+2. View the performance of your sign up forms
+3. Add new users and commenters to your AWeber account
+4. Add your sign up form to a WordPress widget area
+5. Connect the widget to your AWeber account
 6. AWeber sign up forms directly in the your editor
 7. Easily integrate with AWeber through Elementor Free and Elementor Pro.
 
 == Changelog =
+= 5.0.0 =
+* Added Landing Pages to the plugin. Quickly add AWeber Landing Pages to your WordPress website.
+
 = 4.1.1 =
 * Update Logo for plugin
 * Bug fix for selecting short code in the Classic editor.
@@ -127,8 +130,8 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 = 2.0.0 =
 * Moved widget into its own top level menu
 * Fixed class declaration conflicts with other plugins
-* Added a ‘Sign Up Forms’ screen to see stats
-* Added a ‘System Info’ screen for troubleshooting
+* Added a 'Sign Up Forms' screen to see stats
+* Added a 'System Info' screen for troubleshooting
 * Removed the requirement to use cURL
 * Added optional JavaScript analytics file
 * Added HTML comment to identify webforms added
@@ -248,6 +251,9 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 * Initial release.
 
 == Upgrade Notice ==
+= 5.0.0 =
+* Update to Quickly add existing AWeber landing pages to your WordPress website. 
+
 = 4.1.0 = 
 * Update to receive Elementor Pro support!
 
@@ -258,13 +264,13 @@ If you're manually installing the widget as a .zip, make sure you upload it to "
 * Update to the latest and greatest AWeber plugin!
 
 = 3.0.0 =
-* We’ve revamped the look and feel of the entire plugin
+* We've revamped the look and feel of the entire plugin
 
 = 2.1.2 =
 * Fixed an issue where subscribers were not being added when commenting.
 
 = 2.0.0 =
-Please update! We’ve moved to our own menu, added Sign Up Form & Split Testing stats, added the ability to include your AWeber analytics JavaScript file, and added a System Info page for troubleshooting.
+Please update! We've moved to our own menu, added Sign Up Form & Split Testing stats, added the ability to include your AWeber analytics JavaScript file, and added a System Info page for troubleshooting.
 
 = 1.1 =
 * Add subscribers to a list by commenting and blog registrations.

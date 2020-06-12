@@ -4,8 +4,8 @@ use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
 /*
 Plugin Name: AWeber for WordPress
 Plugin URI: http://www.aweber.com/faq/questions/588/How+Do+I+Use+AWeber%27s+Webform+Widget+for+Wordpress%3F
-Description: Add AWeber Sign Up Forms to your WordPress site
-Version: 4.1.1
+Description: Add AWeber Landing Pages and Sign Up Forms to your WordPress site
+Version: 5.0.0
 Author: AWeber
 Author URI: http://www.aweber.com
 License: MIT
@@ -79,6 +79,10 @@ if (!function_exists('AWeberFormsWidgetController_ap')) {
         // Create AWeber 'Forms' sub menu
         add_submenu_page('aweber.php', 'Forms', 'Forms', 'manage_options', 'aweber_web_form',
             array(&$aweber_webform_plugin, 'printSignupInfo'));
+
+        // Create AWeber 'Landing Pages' sub menu
+        add_submenu_page('aweber.php', 'Landing Pages', 'Landing Pages', 'manage_options', 'aweber_landing_page',
+            array(&$aweber_webform_plugin, 'showLandingPage'));
     }
 }
 
@@ -219,6 +223,7 @@ if (!function_exists('AWeberAdminFooterSettings')) {
         if ($pluginAdminOptions['access_key'] == '' || !empty(get_option('aweber_oauth_error'))) {
             // Remove the Forms Submenu, Only if it is set.
             echo "<script>jQuery('#toplevel_page_aweber .wp-submenu > li :contains(Form)').parent().remove()</script>";
+            echo "<script>jQuery('#toplevel_page_aweber .wp-submenu > li :contains(Landing)').parent().remove()</script>";
         }
     }
 }
@@ -233,6 +238,24 @@ if (!function_exists('addAweberGoogleAnalyticsScripts')) {
             gtag('js', new Date());
             gtag('config', 'UA-1759093-26');
         </script><?php
+    }
+}
+
+
+if (!function_exists('addAWeberPageTemplate')) {
+    function addAWeberPageTemplate($templates) {
+        $templates['aweber_landing_page'] = 'AWeber Landing Page';
+        return $templates;
+    }
+}
+
+if (!function_exists('loadPageTemplate')) {
+    function loadPageTemplate($template) {
+        $post = get_post();
+        $page_template = get_post_meta( $post->ID, '_wp_page_template', true );
+        if ('aweber_landing_page' == basename ($page_template))
+            $template = __DIR__ . '/php/template/aweber_landing_page_template.php';
+        return $template;
     }
 }
 
@@ -256,6 +279,16 @@ if (isset($aweber_webform_plugin)) {
     add_action('wp_ajax_get_aweber_webform_shortcodes', array(&$aweber_webform_plugin, 'getAWeberWebformShortCodes'));
     add_action('admin_head', 'AddAWeberShortCodes');
 
+    // Add AWeber Landing Pgaes
+    add_action('wp_ajax_get_landing_pages', array(&$aweber_webform_plugin, 'getAWeberLandingpages'));
+    add_action('wp_ajax_aweber_create_page', array(&$aweber_webform_plugin, 'createWordpressPage'));
+    add_action('wp_ajax_get_wordpress_pages', array(&$aweber_webform_plugin, 'getWordpressPages'));
+    add_action('wp_ajax_aweber_link_page', array(&$aweber_webform_plugin, 'loadLandingPageContent'));
+    add_action('wp_ajax_aweber_unlink_page', array(&$aweber_webform_plugin, 'unLinklandingPage'));
+
+    add_filter ('theme_page_templates', 'addAWeberPageTemplate');
+    add_filter ('page_template', 'loadPageTemplate');
+
     // Add Block to Gutenberg editor
     add_action( 'init', 'addAWeberBlockToGutenbergEditor');
 
@@ -277,7 +310,7 @@ if (isset($aweber_webform_plugin)) {
 
     add_action('admin_enqueue_scripts', 'load_admin_page_styles');
 
-    if (isset($_GET['page']) && in_array($_GET['page'], array('aweber.php', 'aweber_web_form'))) {
+    if (isset($_GET['page']) && in_array($_GET['page'], array('aweber.php', 'aweber_web_form', 'aweber_landing_page'))) {
         add_action('in_admin_header', array(&$aweber_webform_plugin, 'attachAWeberheader'));
         // Add the Google analytics code only in the AWeber Wordpress Plugin pages.
         add_action('admin_head', 'addAweberGoogleAnalyticsScripts');
