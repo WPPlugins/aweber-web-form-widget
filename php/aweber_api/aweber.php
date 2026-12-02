@@ -4,6 +4,7 @@ namespace AWeberWebFormPluginNamespace;
 require_once('exceptions.php');
 require_once('oauth_adapter.php');
 require_once('oauth_application.php');
+require_once('oauth2_application.php');
 require_once('aweber_response.php');
 require_once('aweber_collection.php');
 require_once('aweber_entry_data_array.php');
@@ -75,6 +76,7 @@ class AWeberServiceProvider implements OAuthServiceProvider {
  * @package
  * @version $id$
  */
+#[\AllowDynamicProperties]
 class AWeberAPIBase {
 
     /**
@@ -258,7 +260,7 @@ class AWeberAPI extends AWeberAPIBase {
      */
     public function __get($item) {
         if ($item == 'user') return $this->adapter->user;
-        trigger_error("Could not find \"{$item}\"");
+        trigger_error('Could not find "' . esc_html($item) . '"');
     }
 
     /**
@@ -291,4 +293,137 @@ class AWeberAPI extends AWeberAPIBase {
     }
 }
 
-?>
+
+/**
+ * AWeberOAuth2API
+ *
+ * Creates a connection to the AWeberAPI for a given consumer application.
+ * This is generally the starting point for this library.  Instances can be
+ * created directly with consumerKey and consumerSecret.
+ * @uses AWeberAPIBase
+ * @package
+ * @version $id$
+ */
+class AWeberOAuth2API extends AWeberAPIBase {
+
+    // Option Name to store the OAuth2 tokens in Database.
+    private $oauth2AuthorizedOptions = 'AWeberOAuth2AuthorizeOptions';
+
+    public $adapter = False;
+
+    public function __construct($accessToken=null, $refreshToken=null, $expiresOn=null) {
+        // Create an OAuth2 application, to get connected with AWeber account and get access to it.
+        $this->adapter = new OAuth2Application($accessToken, $refreshToken, $expiresOn);
+    }
+
+    /**
+     * getRandomCodeVerifier
+     *
+     * Generated an random bytes and encode to base62
+     *
+     * @param  Access Token.
+     * @access private
+     * @return random bytes.
+     */
+    private function getRandomCodeVerifier() {
+        $randomBytes = random_bytes(64);
+        return rtrim(strtr(base64_encode($randomBytes), "+/", "-_"), "=");
+    }
+
+    /**
+     * getAuthorizeUrl
+     *
+     * Generates the OAuth2 Authorization URL.
+     *
+     * @param  redirectURI, Its your callback URL that needs to be called, once the AWeber Completes the authentication.
+     * @access public
+     * @return OAuth2 authorized URL.
+     */
+    public function getAuthorizeUrl() {
+        $authorizeOptions = array(
+            'code_verifier' => $this->getRandomCodeVerifier()
+        );
+        // Store the state and code verifier.
+        // These are required while getting the accees token
+        // Use autoload=false to prevent options from being affected by
+        // database optimization plugins or other plugins that may clear
+        // autoloaded options (fixes OAuth connection persistence issues).
+        update_option($this->oauth2AuthorizedOptions, $authorizeOptions, false);
+        // Get the Authorize URL.
+        return $this->adapter->getAuthorizeUrl($authorizeOptions['code_verifier']);
+    }
+
+    /**
+     * getAccessToken
+     *
+     * authenticate with AWeber Account and generates the Access Token
+     *
+     * @param  State
+     * @param  authorizedCode, received from the URL the user is redirected to
+                after authorizing the integration to their account.
+     * @access public
+     * @return array
+     */
+    public function generateAccessToken($authorizedCode) {
+        $error = '';
+        $status = 500;
+        $error_ = '';
+        $options = get_option($this->oauth2AuthorizedOptions);
+        try {
+            $tokens = $this->adapter->generateAccessToken($options['code_verifier'], $authorizedCode);
+            // Return the tokens to store in Db.
+            return $tokens;
+        } catch (AWeberOAuth2Exception $exc) {
+            // AWeberOAuth2Exception: This exception occurs when the authorization code entered by used is wrong.
+            $error = $exc->getMessage();
+            $status = $exc->status;
+            $error_ = get_class($exc);
+        } catch (AWeberAPIException $exc) {
+            // AWeberAPIException: This exception occurs when not able to connect to AWeber API.
+            // Either API is down or Network not avaliable or response status is >= 400.
+            $error = $exc->getMessage();
+            $status = $exc->status;
+        } catch (AWeberException $exc) {
+            // Get the error message.
+            $error = $exc->getMessage();
+            // Get the error status, if it has
+            $status = isset($exc->status) ? $exc->status : '';
+            $error_ = get_class($exc);
+        } catch (\Exception $exc) {
+            $error = $exc->getMessage();
+            $status = 500;
+            $error_ = get_class($exc);
+        } catch (\Throwable $exc) {
+            $error = $exc->getMessage();
+            $status = 500;
+            $error_ = get_class($exc);
+        }
+        return array('error' => $error, 'status' => $status, 'error_c' => $error_);
+    }
+
+    /**
+     * Retrieve the account associated with the token.
+     *
+     * @return AWeberEntry the entry object associated with the account
+     * @raises AWeberException when something goes wrong
+     */
+    public function getAccount() {
+        // Request to get an account information.
+        $responseBody = $this->adapter->request('GET', '/accounts');
+        $accounts = $this->readResponse($responseBody, '/accounts');
+        return $accounts[0];
+    }
+
+    public function revokeAccessToken() {
+        try {
+            $this->adapter->revokeAccessToken();
+        } catch (AWeberException $exc) {
+            // If exception occured. silently fail
+            // and delete the tokens from database.
+        } catch (\Exception $exc) {
+            // Catch and be silent.
+        } catch (\Throwable $exc) {
+            // Catch and be silent.
+        }
+    }
+}

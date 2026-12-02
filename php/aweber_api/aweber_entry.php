@@ -64,20 +64,6 @@ class AWeberEntry extends AWeberResponse {
     }
 
     /**
-     * delete
-     *
-     * Delete this object from the AWeber system.  May not be supported
-     * by all entry types.
-     * @access public
-     * @return boolean  Returns true if it is successfully deleted, false
-     *      if the delete request failed.
-     */
-    public function delete() {
-        $this->adapter->request('DELETE', $this->url, array(), array('return' => 'status'));
-        return true;
-    }
-
-    /**
      * move
      *
      * Invoke the API method to MOVE an entry resource to a different List.
@@ -112,22 +98,6 @@ class AWeberEntry extends AWeberResponse {
     }
 
     /**
-     * save
-     *
-     * Saves the current state of this object if it has been changed.
-     * @access public
-     * @return void
-     */
-    public function save() {
-        if (!empty($this->_localDiff)) {
-            $data = $this->adapter->request('PATCH', $this->url, $this->_localDiff, array('return' => 'status'));
-        }
-        $this->_localDiff = array();
-        return true;
-
-    }
-
-    /**
      * __get
      *
      * Used to look up items in data, and special properties like type and 
@@ -153,7 +123,7 @@ class AWeberEntry extends AWeberResponse {
         if ($this->_isChildCollection($value)) {
             return $this->_getCollection($value);
         }
-        throw new AWeberResourceNotImplemented($this, $value);
+        throw new AWeberResourceNotImplemented(esc_html($value));
     }
 
     /**
@@ -241,6 +211,16 @@ class AWeberEntry extends AWeberResponse {
         }
     }
 
+    private function _fetchRecords($url) {
+        $collection = array();
+        while (isset($url)) {
+            $data = $this->adapter->request('GET', $url, array(), array('allow_empty' => true));
+            $collection = array_merge($data['entries'], $collection);
+            $url = isset($data['next_collection_link']) ? $data['next_collection_link'] : null;
+        }
+        return $collection;
+    } 
+
     /**
      * getWebForms
      *
@@ -250,9 +230,8 @@ class AWeberEntry extends AWeberResponse {
      */
     public function getWebForms() {
         $this->_methodFor(array('account'));
-        $data = $this->adapter->request('GET', $this->url.'?ws.op=getWebForms', array(),
-            array('allow_empty' => true));
-        return $this->_parseNamedOperation($data);
+        $collection = $this->_fetchRecords($this->url.'?ws.op=getWebForms');
+        return $this->_parseNamedOperation($collection);
     }
 
 
@@ -265,9 +244,34 @@ class AWeberEntry extends AWeberResponse {
      */
     public function getWebFormSplitTests() {
         $this->_methodFor(array('account'));
-        $data = $this->adapter->request('GET', $this->url.'?ws.op=getWebFormSplitTests', array(),
-            array('allow_empty' => true));
-        return $this->_parseNamedOperation($data);
+        $collection = $this->_fetchRecords($this->url.'?ws.op=getWebFormSplitTests');
+        return $this->_parseNamedOperation($collection);
+    }
+
+    /**
+     * getWebFormsForList
+     *
+     * Gets all web_form for this account and list
+     * @access public
+     * @return array
+     */
+    public function getWebFormsForList($list_id) {
+        $url = $this->url . '/lists/'. $list_id . '/web_forms';
+        $collection = $this->_fetchRecords($url);
+        return $this->_parseNamedOperation($collection);
+    }
+
+    /**
+     * getWebFormSplitTestsForList
+     *
+     * Gets all web_form split tests for this account and list
+     * @access public
+     * @return array
+     */
+    public function getWebFormSplitTestsForList($list_id) {
+        $url = $this->url . '/lists/'. $list_id . '/web_form_split_tests';
+        $collection = $this->_fetchRecords($url);
+        return $this->_parseNamedOperation($collection);
     }
 
     /**
@@ -285,7 +289,7 @@ class AWeberEntry extends AWeberResponse {
         $results = array();
         foreach($data as $entryData) {
             $results[] = new AWeberEntry($entryData, str_replace($this->adapter->app->getBaseUri(), '',
-               $entryData['self_link']), $this->adapter); 
+             $entryData['self_link']), $this->adapter);
         }
         return $results;
     }
@@ -301,7 +305,7 @@ class AWeberEntry extends AWeberResponse {
      */
     protected function _methodFor($entryTypes) {
         if (in_array($this->type, $entryTypes)) return true;
-        throw new AWeberMethodNotImplemented($this);
+        throw new AWeberMethodNotImplemented();
     }
 
     /**
@@ -341,4 +345,20 @@ class AWeberEntry extends AWeberResponse {
         return false;
     }
 
+    /**
+     * create subscriber
+     *
+     * Invoke the API method to CREATE a new Subscriber resource.
+     *
+     * @access public
+     * @param params mixed  associtative array of key/value pairs.
+     * @param list_id integer listId to add subscriber
+     * @return boolean
+     */
+    public function create_subscriber($list_id, $kv_pairs) {
+        $url = $this->url . '/lists/' . $list_id . '/subscribers';
+        $this->adapter->request('POST', $url, $kv_pairs, array('return' => 'headers'));
+
+        return true;
+    }
 }

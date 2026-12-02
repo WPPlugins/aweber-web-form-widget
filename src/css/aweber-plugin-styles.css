@@ -47,7 +47,7 @@
 .aweber-hide {
 	display: none !important;
 }
-.aweber-admin-notice {
+.aweber-admin-notice, .aweber-version-message{
     margin-top: 1rem;
     margin-right: 20px;
 }
@@ -82,14 +82,19 @@ table td {
     padding: .75rem;
     word-wrap: break-word;
 }
-.table-scroll {
-	min-height: 150px;
-	max-height: 250px;
-	overflow-y: scroll;
+.signup-webform-list .table-scroll {
+    min-height: 150px;
+    max-height: 250px;
+    overflow-y: scroll;
 }
 .split-webform-list .table-scroll {
+    min-height: 150px;
     max-height: 350px;
     padding-right: 15px;
+    overflow-y: scroll;
+}
+.landing-pages-list .table-scroll {
+    min-height: 150px;
 }
 .split-webform-list th:nth-child(n+3), .split-webform-list td:nth-child(n+3),
 .signup-webform-list th:nth-child(n+4), .signup-webform-list td:nth-child(n+4) {
@@ -113,6 +118,9 @@ a[type=button]:hover {
 	transition: all 0.8s;
 	cursor: pointer;
 	vertical-align: middle;
+}
+.aweber-btn:visited {
+  color: #fff;
 }
 .aweber-btn-primary {
 	color: #fff;
@@ -144,11 +152,6 @@ a[type=button]:hover {
 .aweber-preview-form-link {
     display: block;
     min-width: 100px;
-}
-.aweber-signup {
-	position: absolute;
-    top: 13px;
-    right: 20px;
 }
 .aweber-body .list-dropdown select {
 	width: 25%;
@@ -187,41 +190,6 @@ a[type=button]:hover {
 .aweber-body .reauthorize-font{
     font-size: 0.9375rem !important;
 }
-.aweber-body .list-inline {
-    padding-left: 0;
-    list-style: none;
-    margin-left: -5px;
-    border-bottom: 1px solid #ddd;
-    padding-bottom: 3px;
-}
-.aweber-body .list-inline li{
-    display: inline-block;
-    padding-right: 5px;
-    padding-left: 5px;
-}
-.aweber-body .list-inline li a {
-    color: #555;
-    cursor: pointer;
-    background-color: #d4d1d1;
-    border: 1px solid #ddd;
-    padding: 10px 15px;
-    border-radius: 5px 5px 0px 0px;
-    text-decoration: none;
-}
-.aweber-body .list-inline .active a {
-    border-bottom-color: transparent;
-    background-color: #fff;
-}
-.aweber-body .tab-content .tab-pane{
-    display: none;
-}
-.aweber-body .tab-content .active {
-    display: block;
-}
-.aweber-body .disabled-tabs {
-    pointer-events: none;
-}
-
 /* Modal */
 .aweber-modal {
 	background-color: rgba(0,0,0,.75);
@@ -311,6 +279,64 @@ a[type=button]:hover {
 	padding-bottom: 1.8rem;
 }
 
+.aweber-dashboard-header{
+    width: 100%;
+    -webkit-box-shadow: 0 5px 8px rgb(0 0 0 / 5%);
+    box-shadow: 0 5px 8px rgb(0 0 0 / 5%);
+    margin: 0 -12px 8px;
+    padding: 0 12px 12px;
+}
+.aweber-dashboard-header .aw-logo{
+    width: 30px;
+    display: inline-block;
+}
+.aweber-dashboard-header .aw-logo img{
+    width: 100%;
+    vertical-align: middle;
+}
+.aweber-dashboard-header .aw-versions{
+    display: inline-block;
+    vertical-align: middle;
+}
+.aweber-dashboard-feed{
+    font-size: 14px;
+    font-weight: 500;
+}
+.aweber-dashboard-feed h3{
+    font-weight: 700 !important;
+    border-bottom: 1px solid #eee;
+    margin: 0 -12px 15px -12px !important;
+    padding: 6px 12px !important;
+}
+.aweber-dashboard-footer{
+    margin: 12px -12px -12px;
+    padding: 12px;
+    border-top: 1px solid #eee;
+}
+.aweber-dashboard-footer ul {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.aweber-dashboard-footer ul li {
+    padding: 0 10px;
+    margin: 0;
+    border-left: 1px solid #ddd;
+}
+.aweber-dashboard-footer ul li:first-child {
+    padding-left: 0;
+    border: none;
+}
+.aweber-connect-activate {
+    color: #93003c;
+    font-weight: bold;
+}
+.aweber-connect-activate:hover{
+    color: #93003c;
+}
 
 /* Alert Messages */
 .aweber-error-message {
@@ -357,12 +383,6 @@ a[type=button]:hover {
 }
 input[type=checkbox] {
 	margin: 0 4px 0 0;
-}
-
-@media only screen and (max-width: 600px) {
-	.aweber-signup {
-		position: initial;
-	}
 }
 
 .aweber-forms-table .aw-btn-group > .aweber-btn:not(:first-child) {

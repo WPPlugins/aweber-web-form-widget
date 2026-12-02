@@ -1,6 +1,7 @@
 <?php
 namespace AWeberWebFormPluginNamespace;
 
+#[\AllowDynamicProperties]
 class AWeberException extends \Exception { }
 
 /**
@@ -22,10 +23,10 @@ class AWeberAPIException extends AWeberException {
     public function __construct($error, $url) {
         // record specific details of the API exception for processing
         $this->url = $url;
-        $this->type = $error['type'];
-        $this->status = array_key_exists('status', $error) ? $error['status'] : '';
-        $this->message = $error['message'];
-        $this->documentation_url = $error['documentation_url'];
+        $this->type = is_array($error) && array_key_exists('type', $error) ? $error['type'] : '';
+        $this->status = is_array($error) && array_key_exists('status', $error) ? $error['status'] : '';
+        $this->message = is_array($error) && array_key_exists('error_description', $error) ? $error['error_description'] : '';
+        $this->documentation_url = is_array($error) && array_key_exists('documentation_url', $error) ? $error['documentation_url'] : '';
 
         parent::__construct($this->message);
     }
@@ -40,9 +41,7 @@ class AWeberAPIException extends AWeberException {
  */
 class AWeberResourceNotImplemented extends AWeberException {
 
-    public function __construct($object, $value) {
-        $this->object = $object;
-        $this->value = $value;
+    public function __construct($value) {
         parent::__construct("Resource \"{$value}\" is not implemented on this resource.");
     }
 }
@@ -62,8 +61,7 @@ class AWeberResourceNotImplemented extends AWeberException {
  */
 class AWeberMethodNotImplemented extends AWeberException {
 
-    public function __construct($object) {
-        $this->object = $object;
+    public function __construct() {
         parent::__construct("This method is not implemented by the current resource.");
 
     }
@@ -126,6 +124,40 @@ class AWeberResponseError extends AWeberException {
     public function __construct($uri) {
         $this->uri = $uri;
         parent::__construct("Request for {$uri} did not respond properly.");
+    }
+
+}
+
+
+class AWeberTokenRefreshException extends AWeberException {
+    
+    public function __construct() {
+        $message = 'OAuth2 Token Refresh Exception!';
+        $this->status = 401;
+        parent::__construct($message);
+    }
+
+}
+
+
+class AWeberOAuth2TokenExpired extends AWeberException {
+
+    public function __construct($error, $status_code) {
+        $message = 'OAuth2 token expired!';
+        $this->status = $status_code;
+        parent::__construct($message);
+    }
+
+}
+
+class AWeberOAuth2Exception extends AWeberException {
+
+    public function __construct($error, $status_code) {
+        $this->error = $error;
+        $this->status = $status_code;
+        // Errors can be, invalid_request, invalid_client,
+        // invalid_grant, unauthorized_client, unsupported_grant_type
+        parent::__construct($this->error);
     }
 
 }

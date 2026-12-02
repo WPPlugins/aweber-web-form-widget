@@ -7,38 +7,14 @@ class AWeberCollection extends AWeberResponse implements \ArrayAccess, \Iterator
     protected $pageStart = 0;
 
     protected function _updatePageSize() {
-
-        # grab the url, or prev and next url and pull ws.size from it
-        $url = $this->url;
-        if (array_key_exists('next_collection_link', $this->data)) {
-            $url = $this->data['next_collection_link'];
-
-        } elseif (array_key_exists('prev_collection_link', $this->data)) {
-            $url = $this->data['prev_collection_link'];
-        }
-
-        # scan querystring for ws_size
-        $url_parts = parse_url($url);
-
-        # we have a query string
-        if (array_key_exists('query', $url_parts)) {
-            parse_str($url_parts['query'], $params);
-
-            # we have a ws_size
-            if (array_key_exists('ws_size', $params)) {
-
-                # set pageSize
-                $this->pageSize = $params['ws_size'];
-                return;
-            }
-        }
-
-        # we dont have one, just count the # of entries
+        # Total records in the entries will be paegSize,
+        # as we are iterating over all the links
         $this->pageSize = count($this->data['entries']);
     }
 
     public function __construct($response, $url, $adapter) {
         parent::__construct($response, $url, $adapter);
+        $this->iterateAllLinks();
         $this->_updatePageSize();
     }
 
@@ -65,6 +41,21 @@ class AWeberCollection extends AWeberResponse implements \ArrayAccess, \Iterator
         return new AWeberEntry($data, $url, $this->adapter);
     }
 
+    public function iterateAllLinks() {
+        if (array_key_exists('next_collection_link', $this->data)) {
+            $url = $this->data['next_collection_link'];
+            while (isset($url)) {
+                $info = $this->adapter->request('GET', $url);
+                for ($i=0; $i < count($info['entries']); $i++) {
+                  $this->data['entries'][] = $info['entries'][$i];
+                }
+                $url = isset($info['next_collection_link']) ? $info['next_collection_link'] : null;
+            }
+            $this->_updatePageSize();
+        }
+
+    }
+
     /** getParentEntry
      *
      * Gets an entry's parent entry
@@ -88,7 +79,7 @@ class AWeberCollection extends AWeberResponse implements \ArrayAccess, \Iterator
     /**
      * _type
      *
-     * Interpret what type of resources are held in this collection by 
+     * Interpret what type of resources are held in this collection by
      * analyzing the URL
      *
      * @access protected
@@ -139,7 +130,7 @@ class AWeberCollection extends AWeberResponse implements \ArrayAccess, \Iterator
      *                             * filtering on attributes that require additional permissions to
      *                               display requires an app authorized with those additional permissions.
      * @access public
-     * @return AWeberCollection 
+     * @return AWeberCollection
      */
     public function find($search_data) {
         # invoke find operation
@@ -161,9 +152,13 @@ class AWeberCollection extends AWeberResponse implements \ArrayAccess, \Iterator
      * Allows this object to be accessed via bracket notation (ie $obj[$x])
      * http://php.net/manual/en/class.arrayaccess.php
      */
-
+    #[\ReturnTypeWillChange]
     public function offsetSet($offset, $value)  {}
+
+    #[\ReturnTypeWillChange]
     public function offsetUnset($offset)        {}
+
+    #[\ReturnTypeWillChange]
     public function offsetExists($offset) {
 
         if ($offset >=0 && $offset < $this->total_size) {
@@ -179,7 +174,7 @@ class AWeberCollection extends AWeberResponse implements \ArrayAccess, \Iterator
         }
 
         # snag query string args from collection
-        $parsed = parse_url($this->data['next_collection_link']);
+        $parsed = wp_parse_url($this->data['next_collection_link']);
 
         # parse the query string to get params
         $pairs = explode('&', $parsed['query']);
@@ -212,8 +207,8 @@ class AWeberCollection extends AWeberResponse implements \ArrayAccess, \Iterator
         }
     }
 
+    #[\ReturnTypeWillChange]
     public function offsetGet($offset) {
-
         if (!$this->offsetExists($offset)) {
             return null;
         }
@@ -238,22 +233,28 @@ class AWeberCollection extends AWeberResponse implements \ArrayAccess, \Iterator
      */
     protected $_iterationKey = 0;
 
+    #[\ReturnTypeWillChange]
     public function current() {
         return $this->offsetGet($this->_iterationKey);
     }
 
+    #[\ReturnTypeWillChange]
     public function key() {
         return $this->_iterationKey;
     }
 
+    #[\ReturnTypeWillChange]
     public function next() {
         $this->_iterationKey++;
     }
 
+    #[\ReturnTypeWillChange]
     public function rewind() {
         $this->_iterationKey = 0;
+        return 0;
     }
 
+    #[\ReturnTypeWillChange]
     public function valid() {
         return $this->offsetExists($this->key());
     }
@@ -263,7 +264,7 @@ class AWeberCollection extends AWeberResponse implements \ArrayAccess, \Iterator
      * Allows PHP's count() and sizeOf() functions to act on this object
      * http://www.php.net/manual/en/class.countable.php
      */
-
+    #[\ReturnTypeWillChange]
     public function count() {
         return $this->total_size;
     }

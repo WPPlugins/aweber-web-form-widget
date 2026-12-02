@@ -6,15 +6,28 @@ class AWeberElementorWidget extends Widget_Base {
 	public function __construct($data = [], $args = null) {
 		parent::__construct($data, $args);
 
-		wp_register_script( 'aweber-elementor-script-handle', plugins_url('../src/js/aweber-elementor-script.js', __FILE__),
-			[ 'elementor-frontend' ], '1.0.0', true );
+		if (is_admin()){
+			wp_enqueue_style( 'aweber-elementor-style-handle', plugins_url('../src/css/aweber-elementor-style.css', __FILE__), [], AWEBER_PLUGIN_VERSION);
+		}
 
-		wp_enqueue_style( 'aweber-elementor-style-handle', plugins_url('../src/css/aweber-elementor-style.css', __FILE__));
+		if (wp_script_is('aweber-elementor-script-handle', 'registered')) {
+			return;
+		}
+
+		$nonces = [
+			'get_aweber_lists' => wp_create_nonce('get_aweber_lists_for_elementor'),
+			'get_aweber_custom_fields' => wp_create_nonce('get_aweber_custom_fields'),
+			'get_aweber_webform_shortcodes' => wp_create_nonce('get_aweber_webform_shortcodes'),
+		];
+
+		wp_register_script( 'aweber-elementor-script-handle', plugins_url('../src/js/aweber-elementor-script.js', __FILE__),
+			[ 'elementor-frontend' ], AWEBER_PLUGIN_VERSION, true );
 
 		wp_localize_script( 'aweber-elementor-script-handle', 'php_vars', array(
 				'plugin_connect_url' => admin_url('admin.php?page=aweber.php'),
-                'ajax_url' => admin_url( 'admin-ajax.php' )
-            ));
+				'ajax_url' => admin_url( 'admin-ajax.php' ),
+				'nonces' => $nonces
+			));
    	}
 
    	/**
@@ -40,7 +53,7 @@ class AWeberElementorWidget extends Widget_Base {
 	 * @return string Need Help URL.
 	 */
    	public function get_help_url() {
-   		return 'https://help.aweber.com/hc/en-us/articles/360047079534-How-do-I-integrate-Elementor-with-AWeber-';
+   		return 'https://docs.aweber.com/integrations/integrations/how-do-i-integrate-elementor-free-and-elementor-pr';
    	}
 	
 	/**
@@ -66,7 +79,7 @@ class AWeberElementorWidget extends Widget_Base {
 	 * @return string Widget title.
 	 */
 	public function get_title() {
-		return __( 'AWeber', 'aweber' );
+		return __( 'AWeber', 'aweber-web-form-widget' );
 	}
 	
 	/**
@@ -102,31 +115,32 @@ class AWeberElementorWidget extends Widget_Base {
 	 *
 	 * @access protected
 	 */
-	protected function _register_controls() {
+	protected function register_controls() {
 		$this->start_controls_section(
 			'aweber_signup_form',
 			[
-				'label' => __( 'AWeber Configuration', 'aweber' ),
+				'label' => __( 'AWeber Configuration', 'aweber-web-form-widget' ),
 				'tab' => Controls_Manager::TAB_CONTENT,
 			]
 		);
 
 		global $aweber_webform_plugin;
 		$pluginAdminOptions = get_option($aweber_webform_plugin->adminOptionsName);
-		if ($pluginAdminOptions['access_key']):
+		$oauth2TokensOptions = get_option($aweber_webform_plugin->oauth2TokensOptions);
+		if ($aweber_webform_plugin->doAWeberTokenExists($pluginAdminOptions, $oauth2TokensOptions)):
 			$this->add_control(
 				'important_note',
 				[
-					'label' => __( '', 'aweber' ),
+					'label' => '',
 					'type' => Controls_Manager::RAW_HTML,
-					'raw' => __( 'Loading the AWeber Sign Up Forms', 'aweber' ),
+					'raw' => __( 'Loading the AWeber Sign Up Forms', 'aweber-web-form-widget' ),
 				]
 			);
 
 			$this->add_control(
 				'aweber_list',
 				[
-					'label' => __( 'Lists', 'aweber' ),
+					'label' => __( 'Lists', 'aweber-web-form-widget' ),
 					'label_block' => true,
 					'type' => Controls_Manager::SELECT,
 					'default' => '0',
@@ -137,20 +151,31 @@ class AWeberElementorWidget extends Widget_Base {
 			$this->add_control(
 				'aweber_form',
 				[
-					'label' => __( 'Sign Up Forms & Split Tests', 'aweber' ),
+					'label' => __( 'Sign Up Forms', 'aweber-web-form-widget' ),
 					'label_block' => true,
 					'type' => Controls_Manager::SELECT,
 					'default' => '0',
 					'options' => []
 				]
 			);
+
+			// The script shows this warning when the saved form is not active.
+			$this->add_control(
+				'aweber_form_inactive_warning',
+				[
+					'label' => '',
+					'type' => Controls_Manager::RAW_HTML,
+					'raw' => esc_html__( 'This form is no longer active in your AWeber account. Choose a different form, or republish/reactivate it in AWeber.', 'aweber-web-form-widget' ),
+					'content_classes' => 'elementor-panel-alert elementor-panel-alert-warning',
+				]
+			);
 		else:
 			$this->add_control(
 				'aweber_connection_closed_message',
 				[
-					'label' => __( '', 'aweber' ),
+					'label' => '',
 					'type' => Controls_Manager::RAW_HTML,
-					'raw' => __( '<p style="text-align: center">Before using this element, please connect your AWeber account. <br><br><a href="'.admin_url('admin.php?page=aweber.php').'">Go to Plugin</a></p>', 'aweber' ),
+					'raw' => '<p style="text-align: center">Before using this element, please connect your AWeber account. <br><br><a href="'.admin_url('admin.php?page=aweber.php').'">Go to Plugin</a></p>', 'aweber-web-form-widget',
 				]
 			);
 		endif;
@@ -173,19 +198,15 @@ class AWeberElementorWidget extends Widget_Base {
         	$signup_form = explode('-', $settings['aweber_form']);
 
         	global $aweber_webform_plugin;
-        	echo $aweber_webform_plugin->aweberShortcodeHandler(array(
+        	echo wp_kses($aweber_webform_plugin->aweberShortcodeHandler(array(
         		'listid'	=> $signup_form[0],
         		'formid'	=> $signup_form[1],
         		'formtype'	=> $signup_form[2]
-        	));
-
-        	echo '<div style="display: none">
-        		[aweber listid='.$signup_form[0].' formid='.$signup_form[1].' formtype='.$signup_form[2].']
-            </div>';
+        	)), $aweber_webform_plugin->getAllowedTags());
         }
 	}
-	
-	protected function _content_template() {
-		
+
+	protected function content_template() {
+
 	}
 }

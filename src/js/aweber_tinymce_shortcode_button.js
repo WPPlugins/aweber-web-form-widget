@@ -17,7 +17,8 @@
 				}
 
 				var data = {
-					'action': 'get_aweber_webform_shortcodes'
+					'action': 'get_aweber_webform_shortcodes',
+					'nonce': jQuery('#aweber-tinymice-shotcode-nonce').val()
 				};
 
 				jQuery.get(ajaxurl, data, function(response){
@@ -28,7 +29,7 @@
 						editor.windowManager.alert(response.message, function(){
 							// To support Wordpress 4.7v windowManger.close not working. So manually removed all the windows.
 				        	jQuery('.mce-reset').hide();
-				        	jQuery('.mce-window').remove();		
+				        	jQuery('.mce-window').remove();
 						});
 						return false;
 					}
@@ -80,7 +81,7 @@
 					editor.windowManager.alert('An unexpected error occured. Please check your internet connection and try again', function(){
 						// To support Wordpress 4.7v windowManger.close not working. So manually removed all the windows.
 			        	jQuery('.mce-reset').hide();
-			        	jQuery('.mce-window').remove();		
+			        	jQuery('.mce-window').remove();
 					});
 				});
 
@@ -107,4 +108,3 @@
 		selected_shortcode = jQuery(this.options[this.selectedIndex]).val();
 	});
 })();
-

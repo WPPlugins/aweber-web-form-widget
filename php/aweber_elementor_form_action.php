@@ -6,7 +6,7 @@ class AWeberElementorFormAction extends \ElementorPro\Modules\Forms\Classes\Acti
 	}
 
 	public function get_label() {
-		return __( 'AWeber', 'aweber' );
+		return __( 'AWeber', 'aweber-web-form-widget' );
 	}
 
 	public function run( $record, $ajax_handler ) {
@@ -23,14 +23,16 @@ class AWeberElementorFormAction extends \ElementorPro\Modules\Forms\Classes\Acti
 			$fields[$id] = $field['value'];
 		}
 
+		// Check key exists, before accessing the value.
+		$name 	= isset($settings['aweber_form_name_static_field'], $fields) ? $fields[$settings['aweber_form_name_static_field']] : "NA";
+		$email 	= isset($settings['aweber_form_email_static_field'], $fields) ? $fields[$settings['aweber_form_email_static_field']] : "NA";
+		$ip_address = null;
+
 		// If the Email field is empty or not valid, then dont add the subscriber
-		if (!filter_var($fields[$settings['aweber_form_email_static_field']], FILTER_VALIDATE_EMAIL)) {
+		if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+			error_log('Create Subscriber Failed. (Invalid EmailID) Name: "' . $name . '" Email: "' . $email. '"');
 			return;
 		}
-
-		$name 	= $fields[$settings['aweber_form_name_static_field']];
-		$email 	= $fields[$settings['aweber_form_email_static_field']];
-		$ip_address = null;
 
 		$aweber_fields = array();
 		for ($i =0; $i < 25; $i++) {
@@ -45,14 +47,17 @@ class AWeberElementorFormAction extends \ElementorPro\Modules\Forms\Classes\Acti
 			foreach ($aweber_fields as $key => $value) {
 				if ( stripos($value, $form['custom_id']) !== false ) {
 					$cvalue = $fields[$form['custom_id']];
-					$ckey = trim(explode('-', $value, 2)[1], '()');
-					$custom_fields[$ckey] = $cvalue;
+					$ckey = explode('-', $value, 2);
+					if (isset($ckey[1])) {
+						$ckey = trim($ckey[1], '()');
+						$custom_fields[$ckey] = $cvalue;
+					}
 				}
 			}
 		}
 
 		// Logging the error in the Log file.
-		error_log("Create Subscriber: Elementor Form Submit: Email: " . $email . "List: " . $settings['aweber_form_list']);
+		error_log("Create Subscriber: Elementor Form Submit: Email: " . $email . " List: " . $settings['aweber_form_list']);
 
 		global $aweber_webform_plugin;
 		// Call create subscriber
@@ -65,7 +70,7 @@ class AWeberElementorFormAction extends \ElementorPro\Modules\Forms\Classes\Acti
 		$widget->start_controls_section(
 			'aweber_form_action',
 			[
-				'label' => __( 'AWeber', 'aweber' ),
+				'label' => __( 'AWeber', 'aweber-web-form-widget' ),
 				'condition' => [
 					'submit_actions' => $this->get_name(),
 				],
@@ -74,20 +79,21 @@ class AWeberElementorFormAction extends \ElementorPro\Modules\Forms\Classes\Acti
 
 		global $aweber_webform_plugin;
 		$pluginAdminOptions = get_option($aweber_webform_plugin->adminOptionsName);
-		if ($pluginAdminOptions['access_key']):
+		$oauth2TokensOptions = get_option($aweber_webform_plugin->oauth2TokensOptions);
+		if ($aweber_webform_plugin->doAWeberTokenExists($pluginAdminOptions, $oauth2TokensOptions)):
 			$widget->add_control(
 				'important_note',
 				[
-					'label' => __( '', 'aweber' ),
+					'label' => '',
 					'type' => \Elementor\Controls_Manager::RAW_HTML,
-					'raw' => __( 'Loading the AWeber lists', 'aweber' ),
+					'raw' => __( 'Loading the AWeber lists', 'aweber-web-form-widget' ),
 				]
 			);
 
 			$widget->add_control(
 				'aweber_form_list',
 				[
-					'label' => __( 'List', 'aweber' ),
+					'label' => __( 'List', 'aweber-web-form-widget' ),
 					'type' => \Elementor\Controls_Manager::SELECT,
 					'label_block' => true,
 					'options'	=> []
@@ -97,17 +103,17 @@ class AWeberElementorFormAction extends \ElementorPro\Modules\Forms\Classes\Acti
 			$widget->add_control(
 				'aweber_form_tags',
 				[
-					'label' => __( 'Tags', 'aweber' ),
+					'label' => __( 'Tags', 'aweber-web-form-widget' ),
 					'type' => \Elementor\Controls_Manager::TEXT,
 					'label_block' => true,
-					'description' => __( 'Add comma separated tags.', 'aweber' ),
+					'description' => __( 'Add comma separated tags.', 'aweber-web-form-widget' ),
 				]
 			);
 
 			$widget->add_control(
 				'aweber_form_more_options',
 				[
-					'label' => __( 'Field Mapping', 'aweber' ),
+					'label' => __( 'Field Mapping', 'aweber-web-form-widget' ),
 					'type' => \Elementor\Controls_Manager::HEADING,
 					'separator' => 'before',
 				]
@@ -116,7 +122,7 @@ class AWeberElementorFormAction extends \ElementorPro\Modules\Forms\Classes\Acti
 			$widget->add_control(
 				'aweber_form_name_static_field',
 				[
-					'label' => __( 'Name', 'aweber' ),
+					'label' => __( 'Name', 'aweber-web-form-widget' ),
 					'type' => \Elementor\Controls_Manager::SELECT,
 					'options'	=> []
 				]
@@ -125,7 +131,7 @@ class AWeberElementorFormAction extends \ElementorPro\Modules\Forms\Classes\Acti
 			$widget->add_control(
 				'aweber_form_email_static_field',
 				[
-					'label' => __( 'Email', 'aweber' ),
+					'label' => __( 'Email', 'aweber-web-form-widget' ),
 					'type' => \Elementor\Controls_Manager::SELECT,
 					'options'	=> []
 				]
@@ -134,9 +140,9 @@ class AWeberElementorFormAction extends \ElementorPro\Modules\Forms\Classes\Acti
 			$widget->add_control(
 				'aweber_custom_fields_message',
 				[
-					'label' => __( '', 'aweber' ),
+					'label' => '',
 					'type' => \Elementor\Controls_Manager::RAW_HTML,
-					'raw' => __( 'Loading custom fields', 'aweber' ),
+					'raw' => __( 'Loading custom fields', 'aweber-web-form-widget' ),
 				]
 			);
 
@@ -144,7 +150,7 @@ class AWeberElementorFormAction extends \ElementorPro\Modules\Forms\Classes\Acti
 				$widget->add_control(
 					'aweber_form_custom_dynamic_field_'.$i,
 					[
-						'label' => __( 'Custom Fields', 'aweber' ),
+						'label' => __( 'Custom Fields', 'aweber-web-form-widget' ),
 						'type' => \Elementor\Controls_Manager::SELECT,
 						'options'	=> []
 					]
@@ -154,9 +160,9 @@ class AWeberElementorFormAction extends \ElementorPro\Modules\Forms\Classes\Acti
 			$widget->add_control(
 				'aweber_connection_closed_message',
 				[
-					'label' => __( '', 'aweber' ),
+					'label' => '',
 					'type' => \Elementor\Controls_Manager::RAW_HTML,
-					'raw' => __( '<p style="text-align: center">Before using this element, please connect your AWeber account. <br><br><a href="'.admin_url('admin.php?page=aweber.php').'">Go to Plugin</a></p>', 'aweber' ),
+					'raw' => '<p style="text-align: center">Before using this element, please connect your AWeber account. <br><br><a href="'.admin_url('admin.php?page=aweber.php').'">Go to Plugin</a></p>', 'aweber-web-form-widget',
 				]
 			);
 		endif;

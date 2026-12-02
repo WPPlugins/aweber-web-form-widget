@@ -2,102 +2,66 @@
     use AWeberWebFormPluginNamespace as AWeberWebformPluginAlias;
 
     $pluginAdminOptions = get_option($this->adminOptionsName);
+    $oauth2TokensOptions = get_option($this->oauth2TokensOptions);
     $options = get_option($this->widgetOptionsName);
-    $account = null;
-	$list_ids = array();
-
-	if ($pluginAdminOptions['access_key']):
-		try {
-			$aweber = $this->_get_aweber_api($pluginAdminOptions['consumer_key'], $pluginAdminOptions['consumer_secret']);
-			$account = $aweber->getAccount($pluginAdminOptions['access_key'], $pluginAdminOptions['access_secret']);
-
-			$list_ids = $account->lists;
-			// API is called, just to make sure that the connection with the AWeber exists.
-            $sign_up_forms = $account->getWebForms();
-		} catch (AWeberWebformPluginAlias\AWeberException $exc) {
-			$error_ = get_class($exc);
-			$error_code  = $exc->status;
-			$description = $exc->getMessage();
-			if (stripos($description, 'labs.aweber.com') !== false) {
-				$description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
-			}
-			$account = null;
-		} catch (AWeberWebformPluginAlias\AWeberAPIException $exc){
-			$description = $exc->getMessage();
-			$error_code  = $exc->status;
-			if (stripos($description, 'labs.aweber.com') !== false) {
-				$description = preg_replace('/http.*$/i', '', $description);  # strip labs.aweber.com documentation url from error message
-			}
-            $account = null;
-        } catch (AWeberWebformPluginAlias\AWeberOAuthDataMissing $exc){
-        	$account = null;
-        } catch (\Exception $exc) {
-        	$description = $exc->getMessage();
-        	$account = null;
-        }
-
-        if (!$account):
-        	if($error_ != null && $error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthException' && $error_ != 'AWeberWebFormPluginNamespace\AWeberOAuthDataMissing') {
-        		$this->displayCustomErrorMessages($error_code, $description);
-        	} else {
-        		$this->displayCustomErrorMessages($error_code, $description);
-        		$this->deauthorize();
-        	}
-        endif;
-    endif;
 ?>
 
-<?php if($account): ?>
+<?php if($this->doAWeberTokenExists($pluginAdminOptions, $oauth2TokensOptions)): ?>
 	<div class="aweber-wrapper">
 		<div class="aweber-body-wrapper">
 			<?php $this->add_alert_message_html('negative', '', 'aweber-hide aweber-forms-error-message'); ?>
 
 			<div class="aweber-body">
-				<h1 class="aweber-header-bar">Sign Up Forms</h1>
+				<div class="aweber-card">
+					<div class="aweber-card-header">
+						<h1>Signup Forms</h1>
+						<p>Every form you build in AWeber shows up here &mdash; grab its shortcode or see where it's placed on your site.</p>
+					</div>
 
-				<div class="list-dropdown">
-					<label>List: </label>
-					<select class="<?php echo $this->widgetOptionsName; ?>-list" data-type="sigup-form" name="<?php echo $this->widgetOptionsName; ?>[list]" id="<?php echo $this->widgetOptionsName; ?>-list">
-						<?php foreach ($list_ids as $list): ?>
-							<option <?php echo $options['selected_signup_form_list_id'] == $list->id ? 'selected' : '' ?> 
-								value="<?php echo $list->id; ?>"><?php echo $list->name; ?></option>
-				        <?php endforeach; ?>
-					</select>
-					<a type="button" href="https://www.aweber.com/users/web_forms/edit/" target="_blank" class="aweber-btn aweber-btn-success aweber-marginl10">Create</a>
+					<div class="aweber-list-toolbar">
+						<div class="aweber-list-toolbar-field">
+							<label for="<?php echo esc_attr($this->widgetOptionsName . '-list'); ?>">List</label>
+							<select
+								data-selected="<?php echo esc_attr($options['selected_signup_form_list_id']); ?>"
+								class="aweber-form-text <?php echo esc_attr($this->widgetOptionsName . '-list'); ?>"
+								data-type="sigup-form"
+								name="<?php echo esc_attr($this->widgetOptionsName . '[list]'); ?>"
+								id="<?php echo esc_attr($this->widgetOptionsName . '-list'); ?>">
+                        <option value="False">Loading AWeber lists</option>
+							</select>
+						</div>
+						<a type="button" href="https://www.aweber.com/users/forms/new" target="_blank" class="aweber-external-link aweber-create-link" data-create-destination="https://www.aweber.com/users/forms/new">
+							Create new form in AWeber
+							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="aweber-external-link-icon" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+						</a>
+					</div>
+
+					<div class="signup-webform-list aweber-card-detail">
+                    <p>Please wait while the lists from your AWeber account are retrieved.</p>
+                </div>
 				</div>
 
-				<div class="signup-webform-list">
-					<p>You do not have any Sign Up Forms for the selected list.</p>
-				</div>
-			</div>
-		</div>
-
-		<div class="aweber-body-wrapper">
-			<div class="aweber-body">
-				<h1 class="aweber-header-bar">Split Tests</h1>
-				<div class="list-dropdown">
-					<label>List: </label>
-					<select class="<?php echo $this->widgetOptionsName; ?>-list" data-type="split-test" 
-					name="<?php echo $this->widgetOptionsName; ?>[list]" id="<?php echo $this->widgetOptionsName; ?>-list">
-						<option value="FALSE">Select A List</option>
-						<?php foreach ($list_ids as $list): ?>
-							<option <?php echo $options['selected_split_test_form_list_id'] == $list->id ? 'selected' : '' ?> value="<?php echo $list->id; ?>"><?php echo $list->name; ?></option>
-				        <?php endforeach; ?>
-					</select>
-					<a type="button" href="https://www.aweber.com/users/web_form_splits/create/" target="_blank" class="aweber-btn aweber-btn-success aweber-marginl10">Create</a>
-				</div>
-
-				<div class="split-webform-list">
-					<p>You do not have any Sign Up Forms for the selected list.</p>
+				<!-- Sidebar widget - another way to place a form, informational only -->
+				<div class="aweber-card aweber-widget-settings aweber-promo-card aweber-promo-card-stacked">
+					<div class="aweber-promo-card-inner">
+						<div class="aweber-promo-card-copy">
+							<h3>Install your form in a widget area</h3>
+							<p>
+								Add your AWeber sign-up form to your WordPress sidebar or footer in just a few clicks using the <a href="widgets.php">Widgets page</a> or the block inserter.
+							</p>
+							<img src="<?php echo esc_url(plugins_url('../widget-settings-preview.png', __FILE__)); ?>" alt="Adding the AWeber Sign Up Form block from the block inserter, shown previewed in the Sidebar and Footer widget areas" class="aweber-promo-card-image" />
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>
 	</div>
 
 	<div class="aweber-modal" id="show-form-locations">
-		<div class="aweber-modal-content aweber-modal-lg">
+		<div class="aweber-modal-content aweber-modal-md">
 			<div class="aweber-modal-header">
 				<h1>Sign Up Form Locations</h1>
+				<button type="button" class="aweber-modal-close aweber-dismiss-modal" aria-label="Close">&times;</button>
 			</div>
 			<div class="aweber-modal-body">
 				<p>Modal body</p>
@@ -107,4 +71,10 @@
 			</div>
 		</div>
 	</div>
+<?php else: ?>
+    <div class="aweber-wrapper">
+        <div class="aweber-body-wrapper">
+            <?php $this->add_alert_message_html('negative', 'Please reconnect to AWeber Account'); ?>
+        </div>
+    </div>
 <?php endif; ?>
